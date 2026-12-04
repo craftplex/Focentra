@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
+import android.util.Log
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.niloy.focentra.data.local.AppDatabase
@@ -13,6 +14,7 @@ import com.niloy.focentra.data.local.SyllabusData
 import com.niloy.focentra.data.local.entity.*
 import com.niloy.focentra.data.provider.DaynexaContract
 import com.niloy.focentra.data.provider.DaynexaIntegrationHelper
+import com.niloy.focentra.data.provider.DaynexaTrust
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -103,7 +105,12 @@ internal fun parseCsvRecords(csv: String): List<List<String>> {
     return records
 }
 
-class StudyRepository(private val database: AppDatabase, context: Context) {
+class StudyRepository(
+    private val database: AppDatabase,
+    context: Context,
+    private val isTrustedDaynexaInstalled: (Context) -> Boolean =
+        DaynexaTrust::isTrustedInstalledPackage
+) {
 
     private val appContext = context.applicationContext
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -619,9 +626,14 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                 // 1. Verify User Consent Gate
                 val consent = database.settingDao().getSettingValue(DaynexaContract.SETTING_DAYNEXA_CONSENT)
                 if (consent.equals("true", ignoreCase = true)) {
+                    if (!isTrustedDaynexaInstalled(appContext)) {
+                        Log.w("StudyRepository", "Skipped Daynexa broadcast: trusted app is not installed.")
+                        return@launch
+                    }
 
                     // 2. Map to Daynexa Integration API v1 Contract
                     val intent = Intent(DaynexaContract.ACTION_SESSION_COMPLETED).apply {
+                        setPackage(DaynexaTrust.PACKAGE_NAME)
                         putExtra(DaynexaContract.COLUMN_SESSION_ID, session.id)
                         putExtra(DaynexaContract.COLUMN_SUBJECT, session.subject)
                         putExtra(DaynexaContract.COLUMN_TOPIC, session.topic)
@@ -641,14 +653,12 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                         putExtra(DaynexaContract.COLUMN_SCHEMA_VERSION, DaynexaContract.SCHEMA_VERSION)
                     }
 
-                    // 3. SECURE BROADCAST: Use permission protection
-                    // Only apps that declare com.focentra.permission.READ_SESSIONS in their manifest can receive this.
-                    // This prevents data leakage to unauthorized apps.
-                    appContext.sendBroadcast(intent, DaynexaContract.PERMISSION_READ_SESSIONS)
+                    // The pinned package identity and explicit target secure this event.
+                    // Do not filter by Focentra's signature permission: Daynexa has a different signer.
+                    appContext.sendBroadcast(intent)
                 }
             } catch (e: Exception) {
-                // Silently fail integration broadcasts to avoid breaking core app flow
-                e.printStackTrace()
+                Log.e("StudyRepository", "Failed to send Daynexa completion broadcast.", e)
             }
         }
     }

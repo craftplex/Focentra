@@ -7,6 +7,7 @@ import com.niloy.focentra.data.local.AppDatabase
 import com.niloy.focentra.data.local.entity.SettingEntity
 import com.niloy.focentra.data.local.entity.StudySessionEntity
 import com.niloy.focentra.data.provider.DaynexaContract
+import com.niloy.focentra.data.provider.DaynexaTrust
 import com.niloy.focentra.data.repository.StudyRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -33,7 +34,7 @@ class DaynexaBroadcastTest {
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
         database = AppDatabase.getDatabase(context)
-        repository = StudyRepository(database, context)
+        repository = StudyRepository(database, context) { true }
         shadowApplication = shadowOf(context.applicationContext as android.app.Application)
     }
 
@@ -72,6 +73,7 @@ class DaynexaBroadcastTest {
         val matchingIntent = broadcastIntents.find { it.action == DaynexaContract.ACTION_SESSION_COMPLETED }
         
         assertNotNull("Broadcast intent should be sent", matchingIntent)
+        assertEquals(DaynexaTrust.PACKAGE_NAME, matchingIntent?.`package`)
         assertEquals("Mathematics", matchingIntent?.getStringExtra(DaynexaContract.COLUMN_SUBJECT))
         assertEquals("COMPLETED", matchingIntent?.getStringExtra(DaynexaContract.COLUMN_COMPLETION_STATUS))
         assertEquals(60L, matchingIntent?.getLongExtra(DaynexaContract.COLUMN_DURATION, 0L))
@@ -103,6 +105,34 @@ class DaynexaBroadcastTest {
         // 3. Verify no broadcast sent
         val broadcastIntents = shadowApplication.broadcastIntents
         val matchingIntent = broadcastIntents.find { it.action == DaynexaContract.ACTION_SESSION_COMPLETED }
+        assertEquals(null, matchingIntent)
+    }
+
+    @Test
+    fun testBroadcast_whenTrustedDaynexaIsNotInstalled_isNotSent() = runBlocking {
+        val secureRepository = StudyRepository(database, context) { false }
+        database.settingDao().setSetting(
+            SettingEntity(key = DaynexaContract.SETTING_DAYNEXA_CONSENT, value = "true")
+        )
+
+        secureRepository.insertSession(
+            StudySessionEntity(
+                startTime = System.currentTimeMillis(),
+                endTime = System.currentTimeMillis(),
+                durationSeconds = 3600,
+                actualFocusedSeconds = 3600,
+                pausedSeconds = 0,
+                sessionType = "COUNTDOWN",
+                subject = "Physics",
+                completionStatus = "COMPLETED"
+            )
+        )
+
+        delay(500)
+
+        val matchingIntent = shadowApplication.broadcastIntents.find {
+            it.action == DaynexaContract.ACTION_SESSION_COMPLETED
+        }
         assertEquals(null, matchingIntent)
     }
 }

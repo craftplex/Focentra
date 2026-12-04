@@ -7,6 +7,7 @@ import android.content.UriMatcher
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Binder
 import android.util.Log
 import com.niloy.focentra.data.local.AppDatabase
 import com.niloy.focentra.data.local.entity.StudySessionEntity
@@ -19,13 +20,22 @@ import kotlin.math.roundToInt
  * Exposes completed study session records to authorized local applications (Daynexa)
  * strictly with prior user consent enabled in Focentra Settings.
  */
-class DaynexaSessionsProvider : ContentProvider() {
+class DaynexaSessionsProvider(
+    private val isTrustedCaller: (android.content.Context, Int) -> Boolean =
+        DaynexaTrust::isTrustedCaller
+) : ContentProvider() {
 
     companion object {
         private const val TAG = "DaynexaProvider"
 
         private const val CODE_SESSIONS = 1
         private const val CODE_SESSION_ID = 2
+
+        internal fun requireTrustedCaller(isTrusted: Boolean) {
+            if (!isTrusted) {
+                throw SecurityException("Only the trusted Daynexa app may read Focentra sessions.")
+            }
+        }
 
         private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
             addURI(DaynexaContract.AUTHORITY, DaynexaContract.PATH_SESSIONS, CODE_SESSIONS)
@@ -51,6 +61,12 @@ class DaynexaSessionsProvider : ContentProvider() {
             Log.w(TAG, "Rejected query: Invalid or unsupported URI: $uri")
             throw IllegalArgumentException("Unsupported URI: $uri")
         }
+
+        val isTrusted = isTrustedCaller(context, Binder.getCallingUid())
+        if (!isTrusted) {
+            Log.w(TAG, "Rejected sessions query from an untrusted caller.")
+        }
+        requireTrustedCaller(isTrusted)
 
         // 1. Verify User Consent Gate
         val isConsentGranted = runBlocking(Dispatchers.IO) {

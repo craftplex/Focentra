@@ -4,12 +4,14 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PermissionInfo
+import android.content.pm.ProviderInfo
 import androidx.test.core.app.ApplicationProvider
 import com.niloy.focentra.data.local.AppDatabase
 import com.niloy.focentra.data.local.entity.SettingEntity
 import com.niloy.focentra.data.local.entity.StudySessionEntity
 import com.niloy.focentra.data.provider.DaynexaContract
 import com.niloy.focentra.data.provider.DaynexaSessionsProvider
+import com.niloy.focentra.data.provider.DaynexaTrust
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -21,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowBinder
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -29,13 +32,16 @@ class DaynexaSessionsProviderTest {
     private lateinit var context: Context
     private lateinit var provider: DaynexaSessionsProvider
     private lateinit var database: AppDatabase
+    private val trustedTestUid = 23456
 
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
         database = AppDatabase.getDatabase(context)
-        
-        provider = Robolectric.setupContentProvider(DaynexaSessionsProvider::class.java, DaynexaContract.AUTHORITY)
+        ShadowBinder.setCallingUid(trustedTestUid)
+        provider = DaynexaSessionsProvider { _, uid -> uid == trustedTestUid }.apply {
+            attachInfo(context, ProviderInfo().apply { authority = DaynexaContract.AUTHORITY })
+        }
     }
 
     @Test
@@ -192,6 +198,38 @@ class DaynexaSessionsProviderTest {
             assertTrue("Inserted session must be returned in query", found)
             cursor.close()
         }
+    }
+
+    @Test
+    fun queryRejectsAnUntrustedCallingUid() {
+        try {
+            DaynexaSessionsProvider.requireTrustedCaller(false)
+            fail("query should reject callers that are not Daynexa")
+        } catch (e: SecurityException) {
+            assertTrue(e.message?.contains("trusted Daynexa") == true)
+        }
+    }
+
+    @Test
+    fun trustedCallerMustMapToDaynexaAndMatchItsPinnedCertificate() {
+        assertTrue(
+            DaynexaTrust.isTrustedIdentity(
+                arrayOf(DaynexaTrust.PACKAGE_NAME),
+                DaynexaTrust.SIGNING_CERTIFICATE_SHA256
+            )
+        )
+        assertTrue(
+            !DaynexaTrust.isTrustedIdentity(
+                arrayOf(context.packageName),
+                DaynexaTrust.SIGNING_CERTIFICATE_SHA256
+            )
+        )
+        assertTrue(
+            !DaynexaTrust.isTrustedIdentity(
+                arrayOf(DaynexaTrust.PACKAGE_NAME),
+                "00".repeat(32)
+            )
+        )
     }
 
     @Test

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [8.0.13] - 2026-12-03
+
+- **Daynexa Integration Security & Compatibility**: Verify the calling UID and pinned Daynexa signing certificate before provider reads; preserve the consent gate and target completion events only to the verified companion package without requiring Focentra's signature permission.
+- **Version Bump**: Updated `versionCode` to `77` and `versionName` to `8.0.13`.
+
 ## [8.0.11] - 2026-11-13
 
 - **Trash Bin & Study Data**: Add a warning-confirmed action to move today's sessions and revisions into a persistent Trash Bin; deleted app data can be restored or manually deleted permanently.

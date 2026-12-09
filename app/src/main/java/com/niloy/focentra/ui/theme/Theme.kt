@@ -12,22 +12,26 @@ import androidx.core.view.WindowCompat
 
 private val MidnightColorScheme = darkColorScheme(
     primary = MidnightPrimary,
-    onPrimary = Color(0xFF0F172A),
-    primaryContainer = Color(0xFF312E81),
-    onPrimaryContainer = Color(0xFFE0E7FF),
+    onPrimary = Color(0xFF102036),
+    primaryContainer = Color(0xB43A5E8B),
+    onPrimaryContainer = Color(0xFFE0EDFF),
     secondary = MidnightSecondary,
-    onSecondary = Color(0xFF082F49),
-    secondaryContainer = Color(0xFF075985),
-    onSecondaryContainer = Color(0xFFE0F2FE),
+    onSecondary = Color(0xFF0D302F),
+    secondaryContainer = Color(0xA72A5E63),
+    onSecondaryContainer = Color(0xFFE1FFFA),
     tertiary = MidnightTertiary,
+    onTertiary = Color(0xFF2C1F43),
+    tertiaryContainer = Color(0xA64A3D65),
+    onTertiaryContainer = Color(0xFFF0E8FF),
     background = MidnightBackground,
     onBackground = MidnightTextPrimary,
     surface = MidnightSurface,
     onSurface = MidnightTextPrimary,
     surfaceVariant = MidnightSurfaceVariant,
     onSurfaceVariant = MidnightTextSecondary,
-    outline = Color(0xFF334155),
-    outlineVariant = Color(0xFF1E293B)
+    outline = Color(0xFF8198B4),
+    outlineVariant = Color(0x668BA7C7),
+    surfaceTint = MidnightPrimary
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

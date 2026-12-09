@@ -88,6 +88,7 @@ import com.niloy.focentra.engine.TimerStatus
 import com.niloy.focentra.ui.components.BrainDumpDialog
 import com.niloy.focentra.ui.components.DistractionLoggerDialog
 import com.niloy.focentra.ui.components.SessionCompletionDialog
+import com.niloy.focentra.ui.components.SkipRevisionDialog
 import com.niloy.focentra.ui.components.TimerProgressRing
 import com.niloy.focentra.viewmodel.MainViewModel
 import com.niloy.focentra.viewmodel.NavigationTab
@@ -392,7 +393,7 @@ fun TimerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.52f))
     ) {
         Box(
             modifier = Modifier

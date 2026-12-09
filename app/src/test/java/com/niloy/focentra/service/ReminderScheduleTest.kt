@@ -3,6 +3,7 @@ package com.niloy.focentra.service
 import com.niloy.focentra.data.local.entity.ReminderEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -85,6 +86,23 @@ class ReminderScheduleTest {
             timeMillis(2026, Calendar.OCTOBER, 20, 7, 30),
             nextScheduleTimeMillis(7, 30, motivationalDays, monday, utc)
         )
+    }
+
+    @Test
+    fun motivationalMessagesRotateAcrossSlotsAndConsecutiveDays() {
+        val firstDay = timeMillis(2026, Calendar.OCTOBER, 19, 7, 30)
+        val nextDay = timeMillis(2026, Calendar.OCTOBER, 20, 7, 30)
+        val titleCount = StudyReminderNotifications.MOTIVATIONAL_TITLES.size
+        val quoteCount = StudyReminderNotifications.MOTIVATIONAL_QUOTES.size
+        val morning = motivationalMessageIndex("mot_0730", firstDay, titleCount, quoteCount, utc)!!
+        val nextMorning = motivationalMessageIndex("mot_0730", nextDay, titleCount, quoteCount, utc)!!
+        val nextSlot = motivationalMessageIndex("mot_0900", firstDay, titleCount, quoteCount, utc)!!
+
+        assertNotEquals(morning.titleIndex, nextMorning.titleIndex)
+        assertNotEquals(morning.quoteIndex, nextMorning.quoteIndex)
+        assertNotEquals(morning.titleIndex, nextSlot.titleIndex)
+        assertNotEquals(morning.quoteIndex, nextSlot.quoteIndex)
+        assertNull(motivationalMessageIndex("unknown", firstDay, titleCount, quoteCount, utc))
     }
 
     @Test

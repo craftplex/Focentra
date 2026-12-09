@@ -24,15 +24,15 @@ import androidx.core.view.WindowCompat
 private val FocentraGlassColorScheme = lightColorScheme(
     primary = GlassPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xBFD5E9FF),
+    primaryContainer = Color(0x70D5E9FF),
     onPrimaryContainer = Color(0xFF193C60),
     secondary = GlassSecondary,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xBCE0F4FA),
+    secondaryContainer = Color(0x70E0F4FA),
     onSecondaryContainer = Color(0xFF183F4C),
     tertiary = GlassTertiary,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xBFDDE5FB),
+    tertiaryContainer = Color(0x70DDE5FB),
     onTertiaryContainer = Color(0xFF2D416C),
     background = GlassBackground,
     onBackground = GlassTextPrimary,
@@ -41,14 +41,14 @@ private val FocentraGlassColorScheme = lightColorScheme(
     surfaceVariant = GlassSurfaceVariant,
     onSurfaceVariant = GlassTextSecondary,
     outline = Color(0xFF87A4C2),
-    outlineVariant = Color(0x887FA6CC),
+    outlineVariant = Color(0xB3A9C9E6),
     surfaceDim = Color(0xFFE0EAF5),
     surfaceBright = Color(0xFFFFFFFF),
-    surfaceContainerLowest = Color(0xFFF9FCFF),
-    surfaceContainerLow = Color(0xEFFFFFFF),
-    surfaceContainer = Color(0xE8F7FBFF),
-    surfaceContainerHigh = Color(0xDCEAF5FF),
-    surfaceContainerHighest = Color(0xCFE1F0FC),
+    surfaceContainerLowest = Color(0xEDFFFFFF),
+    surfaceContainerLow = Color(0x80FFFFFF),
+    surfaceContainer = Color(0x73F7FBFF),
+    surfaceContainerHigh = Color(0x66EAF5FF),
+    surfaceContainerHighest = Color(0x59E1F0FC),
     surfaceTint = GlassPrimary
 )
 
@@ -91,9 +91,9 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xFFF9FCFF),
-                        GlassBackground,
-                        Color(0xFFEAF4FF)
+                        Color(0xFFFBFDFF),
+                        Color(0xFFEAF4FF),
+                        Color(0xFFDCEBFC)
                     )
                 )
             )
@@ -101,26 +101,74 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .offset(x = 84.dp, y = (-86).dp)
-                .size(330.dp)
-                .blur(72.dp)
-                .background(Color(0xFF9BCBFA).copy(alpha = 0.62f), CircleShape)
+                .offset(x = 96.dp, y = (-92).dp)
+                .size(430.dp)
+                .blur(90.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            Color(0xFF398BD8).copy(alpha = 0.82f),
+                            Color(0xFF72B8F2).copy(alpha = 0.52f),
+                            Color(0xFF9BCBFA).copy(alpha = 0.16f),
+                            Color.Transparent
+                        )
+                    ),
+                    CircleShape
+                )
         )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .offset(x = (-96).dp, y = 82.dp)
-                .size(380.dp)
-                .blur(86.dp)
-                .background(Color(0xFFBEDFFF).copy(alpha = 0.76f), CircleShape)
+                .offset(x = (-106).dp, y = 96.dp)
+                .size(500.dp)
+                .blur(104.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            Color(0xFF4A9FE7).copy(alpha = 0.76f),
+                            Color(0xFF85C4F8).copy(alpha = 0.48f),
+                            Color(0xFFDAEEFF).copy(alpha = 0.18f),
+                            Color.Transparent
+                        )
+                    ),
+                    CircleShape
+                )
         )
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .offset(x = 120.dp, y = 34.dp)
-                .size(260.dp)
-                .blur(74.dp)
-                .background(Color(0xFFD8E6FF).copy(alpha = 0.86f), CircleShape)
+                .offset(x = 146.dp, y = 34.dp)
+                .size(360.dp)
+                .blur(90.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            Color(0xFF8DAEF0).copy(alpha = 0.68f),
+                            Color(0xFFB7CFFF).copy(alpha = 0.46f),
+                            Color(0xFFE9F0FF).copy(alpha = 0.16f),
+                            Color.Transparent
+                        )
+                    ),
+                    CircleShape
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = (-188).dp, y = (-12).dp)
+                .size(360.dp)
+                .blur(92.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            Color(0xFF5FA6E8).copy(alpha = 0.56f),
+                            Color(0xFF9CCBFA).copy(alpha = 0.32f),
+                            Color(0xFFDDEEFF).copy(alpha = 0.1f),
+                            Color.Transparent
+                        )
+                    ),
+                    CircleShape
+                )
         )
     }
 }

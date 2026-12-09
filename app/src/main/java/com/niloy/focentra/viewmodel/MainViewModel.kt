@@ -56,8 +56,7 @@ enum class NavigationTab {
     ACHIEVEMENTS,
     PRESETS,
     SETTINGS,
-    NOTIFICATIONS,
-    REVISION_HUB
+    NOTIFICATIONS
 }
 
 data class BrainDumpNote(
@@ -1102,7 +1101,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             durationMinutes = maxOf(60, durationMinutes)
         )
         timerEngine.startSession()
-        _currentTab.value = NavigationTab.REVISION_HUB
+        _currentTab.value = NavigationTab.TIMER
         return true
     }
 

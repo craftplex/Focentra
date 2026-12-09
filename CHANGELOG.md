@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [8.0.12] - 2026-12-09
+
+- **Reminder Reliability**: Rotate motivational titles and quotes by date and schedule slot so repeated alerts receive fresh messages.
+- **Navigation Cleanup**: Remove the Revision HUB screen and its navigation entry; revision reminders now open the notification list.
+- **Frosted Glass Theme**: Apply a cool, translucent glass-inspired visual system throughout the app.
+- **Version Bump**: Update `versionCode` to `76` and `versionName` to `8.0.12`.
+
 ## [8.0.11] - 2026-11-13
 
 - **Trash Bin & Study Data**: Add a warning-confirmed action to move today's sessions and revisions into a persistent Trash Bin; deleted app data can be restored or manually deleted permanently.
@@ -22,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [8.0.9] - 2026-11-07
 
-- **Sequential Revision Hub Schedules**: Display all revision stages in the Revision Hub Scheduled tab with upcoming stages marked as 'Upcoming' until preceding stages are completed; dynamically calculate subsequent revision due dates from the completion time of earlier revisions instead of showing premature Overdue statuses.
+- **Sequential Revision Schedules**: Calculate subsequent revision due dates from the completion time of earlier revisions and mark locked stages as upcoming.
 - **English 2nd Paper Syllabus Update**: Added `13. Basic Grammar (ACS)` to the English 2nd Paper syllabus with auto-migration so existing databases receive the new chapter seamlessly.
 - **Version Bump**: Updated `versionCode` to `73` and `versionName` to `8.0.9`.
 
@@ -57,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Study Timer UI**: Reduce the full-screen accent tint to keep timer colors balanced and improve readability.
 - **Quick Study Modes**: Disable and visually dim the dashboard shortcuts while a timer is running or paused.
 - **Exam Milestones**: Keep milestone cards collapsed by default.
-- **Revision Notifications**: Open revision reminders directly in Revision Hub and give each notification its own navigation intent.
+- **Revision Notifications**: Open revision reminders in the notification list and give each notification its own navigation intent.
 - **Study Trend Graphs**: Calculate Monday-based week boundaries independent of locale, retain the seven weekly buckets when there is no activity, and render the zero-activity trend instead of hiding the graph.
 - **Version Bump**: Updated `versionCode` to `69` and `versionName` to `8.0.5`.
 
@@ -73,7 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Background Notifications**: Schedule motivational and daily-target alerts at the requested times, restore alarms after reboot/time changes, and use exact alarms when Android grants access.
 - **Mandatory Revision Flow**: Add due-stage notifications and history, enforce one-hour revisions, support up to five reasoned dismissals with a four-day reschedule window, and require ten hours of chapter study after the fifth dismissal.
-- **Timer and Revision Hub**: Gate study timers while revisions are due, keep scheduled cards until a full-hour revision is saved, and correct the due-date countdown.
+- **Timer and Revision Reminders**: Warn about due revisions, keep reminders until a full-hour revision is saved, and correct the due-date countdown.
 - **Analytics**: Persist selected chapters with study sessions, report chapter-level study time accurately, and show an explicit no-activity state in empty charts.
 - **Version Bump**: Updated `versionCode` to `67` and `versionName` to `8.0.3`.
 
@@ -85,7 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.1.7] - 2026-10-22
 
-- **Screen-Matching Motion**: Added smooth AnimatedContent transitions matching main screen tab animations when switching modes inside Timer Screen and Revision Hub.
+- **Screen-Matching Motion**: Added smooth AnimatedContent transitions matching main screen tab animations when switching modes inside Timer Screen.
 - **Version Bump**: Updated `versionCode` to `53` and `versionName` to `7.1.7`.
 
 ## [7.1.6] - 2026-10-22
@@ -124,7 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [7.1.1] - 2026-10-21
 
-- **Revision Hub Timer Controls**: Improved responsive spacing between stopwatch actions and shortened cancel dialog buttons to "Continue" and "Cancel".
+- **Revision Timer Controls**: Improved responsive spacing between stopwatch actions and shortened cancel dialog buttons to "Continue" and "Cancel".
 - **Version Bump**: Updated `versionCode` to `47` and `versionName` to `7.1.1`.
 
 ## [5.3.0] - 2026-10-19

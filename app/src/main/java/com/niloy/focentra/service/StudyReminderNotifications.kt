@@ -597,11 +597,14 @@ class StudyReminderReceiver : BroadcastReceiver() {
 
                         if (scheduleId != "evening_1830" || dayOfWeek in motivationalDays) {
                             val slotDate = java.text.SimpleDateFormat("yyyy_MM_dd", Locale.US).format(Date(now))
-                            val index = Math.floorMod("$slotDate:$scheduleId".hashCode(), StudyReminderNotifications.MOTIVATIONAL_TITLES.size)
-                            val title = StudyReminderNotifications.MOTIVATIONAL_TITLES[index]
-                            val quote = StudyReminderNotifications.MOTIVATIONAL_QUOTES[
-                                Math.floorMod("$scheduleId:$slotDate".hashCode(), StudyReminderNotifications.MOTIVATIONAL_QUOTES.size)
-                            ]
+                            val messageIndex = motivationalMessageIndex(
+                                scheduleId = scheduleId,
+                                nowMillis = now,
+                                titleCount = StudyReminderNotifications.MOTIVATIONAL_TITLES.size,
+                                quoteCount = StudyReminderNotifications.MOTIVATIONAL_QUOTES.size
+                            ) ?: return@launch
+                            val title = StudyReminderNotifications.MOTIVATIONAL_TITLES[messageIndex.titleIndex]
+                            val quote = StudyReminderNotifications.MOTIVATIONAL_QUOTES[messageIndex.quoteIndex]
                             val id = "mot_${slotDate}_$scheduleId"
                             StudyReminderNotifications.post(context, id.hashCode(), title, quote)
                             app.repository.insertNotification(
@@ -693,8 +696,7 @@ class StudyReminderReceiver : BroadcastReceiver() {
                                 context,
                                 id.hashCode(),
                                 title,
-                                message,
-                                navigateTo = "REVISION_HUB"
+                                message
                             )
                             app.repository.insertNotification(
                                 NotificationEntity(
@@ -742,8 +744,7 @@ class StudyReminderReceiver : BroadcastReceiver() {
                             context,
                             id.hashCode(),
                             title,
-                            message,
-                            navigateTo = "REVISION_HUB"
+                            message
                         )
                         app.repository.insertNotification(
                             NotificationEntity(

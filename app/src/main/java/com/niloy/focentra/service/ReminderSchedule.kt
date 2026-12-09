@@ -28,6 +28,32 @@ internal val scheduledAlertTimes = listOf(
     ScheduledAlertTime("mot_2330", 23, 30, motivationalDays)
 )
 
+internal data class MotivationalMessageIndex(
+    val titleIndex: Int,
+    val quoteIndex: Int
+)
+
+internal fun motivationalMessageIndex(
+    scheduleId: String,
+    nowMillis: Long,
+    titleCount: Int,
+    quoteCount: Int,
+    timeZone: TimeZone = TimeZone.getDefault()
+): MotivationalMessageIndex? {
+    if (titleCount <= 0 || quoteCount <= 0) return null
+    val slotIndex = scheduledAlertTimes.indexOfFirst { it.id == scheduleId }
+    if (slotIndex < 0) return null
+
+    val calendar = Calendar.getInstance(timeZone).apply { timeInMillis = nowMillis }
+    val daySerial = calendar.get(Calendar.YEAR).toLong() * 366L +
+        calendar.get(Calendar.DAY_OF_YEAR) - 1L
+    val sequence = daySerial * scheduledAlertTimes.size + slotIndex
+    return MotivationalMessageIndex(
+        titleIndex = Math.floorMod(sequence, titleCount.toLong()).toInt(),
+        quoteIndex = Math.floorMod(sequence, quoteCount.toLong()).toInt()
+    )
+}
+
 internal data class RevisionStage(
     val id: String,
     val title: String,

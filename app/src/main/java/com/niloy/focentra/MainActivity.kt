@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.niloy.focentra.ui.components.FocentraFloatingNavBar
@@ -55,7 +56,6 @@ class MainActivity : ComponentActivity() {
     private fun handleNotificationIntent(intent: android.content.Intent?) {
         when (intent?.getStringExtra("navigate_to")) {
             "NOTIFICATIONS" -> viewModel.navigateTo(NavigationTab.NOTIFICATIONS)
-            "REVISION_HUB" -> viewModel.navigateTo(NavigationTab.REVISION_HUB)
         }
     }
 
@@ -145,7 +145,19 @@ class MainActivity : ComponentActivity() {
                     FullScreenFocusScreen(viewModel = viewModel)
                 } else {
                     Scaffold(
-                        modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(nestedScrollConnection)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.background,
+                                        Color(0xFF111D31),
+                                        MaterialTheme.colorScheme.background
+                                    )
+                                )
+                            ),
+                        containerColor = Color.Transparent,
                         topBar = {
                             TopAppBar(
                                 title = {
@@ -177,7 +189,6 @@ class MainActivity : ComponentActivity() {
                                                 NavigationTab.PRESETS -> "Study Presets"
                                                 NavigationTab.SETTINGS -> "Settings"
                                                 NavigationTab.NOTIFICATIONS -> "Notification"
-                                                NavigationTab.REVISION_HUB -> "Revision Hub"
                                             },
                                             style = if (isSubPage || currentTab == NavigationTab.ANALYTICS) {
                                                 MaterialTheme.typography.titleMedium.copy(
@@ -276,9 +287,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
 
-                                    // More Menu items (hidden when in Revision Hub, Subjects, or Achievements)
-                                    if (currentTab != NavigationTab.REVISION_HUB &&
-                                        currentTab != NavigationTab.SUBJECTS &&
+                                    // More Menu items (hidden on Subjects and Achievements)
+                                    if (currentTab != NavigationTab.SUBJECTS &&
                                         currentTab != NavigationTab.ACHIEVEMENTS
                                     ) {
                                         var showMenu by remember { mutableStateOf(false) }
@@ -293,14 +303,6 @@ class MainActivity : ComponentActivity() {
                                             expanded = showMenu,
                                             onDismissRequest = { showMenu = false }
                                         ) {
-                                            DropdownMenuItem(
-                                                text = { Text("Revision Hub") },
-                                                leadingIcon = { Icon(Icons.Default.Autorenew, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                                                onClick = {
-                                                    showMenu = false
-                                                    viewModel.navigateTo(NavigationTab.REVISION_HUB)
-                                                }
-                                            )
                                             DropdownMenuItem(
                                                 text = { Text("Study Presets") },
                                                 leadingIcon = { Icon(Icons.Default.BookmarkBorder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
@@ -321,7 +323,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.background,
+                                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
                                     titleContentColor = MaterialTheme.colorScheme.onBackground
                                 )
                             )
@@ -360,15 +362,13 @@ class MainActivity : ComponentActivity() {
                                     NavigationTab.PRESETS -> PresetsScreen(viewModel = viewModel, isFabVisible = isBottomBarVisible.value)
                                     NavigationTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
                                     NavigationTab.NOTIFICATIONS -> NotificationScreen(viewModel = viewModel)
-                                    NavigationTab.REVISION_HUB -> RevisionHubScreen(viewModel = viewModel)
                                 }
                             }
 
                             val shouldShowBottomBar = currentTab != NavigationTab.SUBJECTS &&
                                     currentTab != NavigationTab.ACHIEVEMENTS &&
                                     currentTab != NavigationTab.PRESETS &&
-                                    currentTab != NavigationTab.NOTIFICATIONS &&
-                                    currentTab != NavigationTab.REVISION_HUB
+                                    currentTab != NavigationTab.NOTIFICATIONS
 
                             AnimatedVisibility(
                                 visible = isBottomBarVisible.value && shouldShowBottomBar,

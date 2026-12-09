@@ -154,36 +154,3 @@ class AnalyticsViewModel(
         }
     }
 }
-
-class RevisionHubViewModel(
-    private val repository: StudyRepository,
-    private val mainViewModel: MainViewModel
-) : ViewModel() {
-
-    val uiState: StateFlow<RevisionHubUiState> = combine(
-        repository.allSubjects,
-        repository.allChapters,
-        mainViewModel.revisionHistory,
-        mainViewModel.activeNotifications
-    ) { subs, chaps, revHist, notifs ->
-        RevisionHubUiState(
-            subjects = subs,
-            chapters = chaps,
-            revisionHistory = revHist,
-            activeNotifications = notifs
-        )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = RevisionHubUiState()
-    )
-
-    fun onEvent(event: RevisionHubUiEvent) {
-        when (event) {
-            is RevisionHubUiEvent.RecordRevision -> mainViewModel.recordRevision(
-                event.subjectName, event.chapterName, event.durationMinutes, event.startTime, event.endTime, event.stage
-            )
-            is RevisionHubUiEvent.DeleteRevisionRecord -> mainViewModel.deleteRevisionRecord(event.id)
-        }
-    }
-}

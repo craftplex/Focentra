@@ -80,23 +80,3 @@ sealed interface AnalyticsUiEvent {
     data class SelectPeriod(val period: TimePeriod) : AnalyticsUiEvent
     data class UpdateGoalTarget(val periodType: String, val newTargetMinutes: Int) : AnalyticsUiEvent
 }
-
-// --- Revision Hub State, Events, Effects ---
-data class RevisionHubUiState(
-    val subjects: List<SubjectEntity> = emptyList(),
-    val chapters: List<ChapterEntity> = emptyList(),
-    val revisionHistory: List<RevisionRecord> = emptyList(),
-    val activeNotifications: List<AppNotification> = emptyList()
-)
-
-sealed interface RevisionHubUiEvent {
-    data class RecordRevision(
-        val subjectName: String,
-        val chapterName: String,
-        val durationMinutes: Int,
-        val startTime: Long,
-        val endTime: Long,
-        val stage: String
-    ) : RevisionHubUiEvent
-    data class DeleteRevisionRecord(val id: String) : RevisionHubUiEvent
-}

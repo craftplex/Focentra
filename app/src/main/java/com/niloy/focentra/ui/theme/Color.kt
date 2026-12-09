@@ -2,22 +2,17 @@ package com.niloy.focentra.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Frosted midnight palette with cool highlights and translucent surface layers.
-val MidnightBackground = Color(0xFF080D17)
-val MidnightSurface = Color(0xC818273A)
-val MidnightSurfaceVariant = Color(0x9E293950)
-val MidnightPrimary = Color(0xFFA8CCFF)
-val MidnightPrimaryVariant = Color(0xFF80AFFF)
-val MidnightSecondary = Color(0xFF91E8D9)
-val MidnightTertiary = Color(0xFFCAB6FF)
-val MidnightTextPrimary = Color(0xFFF8FAFC)
-val MidnightTextSecondary = Color(0xFFAFBED1)
-val MidnightAccentGreen = Color(0xFF71D9B3)
-val MidnightAccentAmber = Color(0xFFFFCF85)
+val GlassBackground = Color(0xFFF0F6FD)
+val GlassSurface = Color(0xEFFFFFFF)
+val GlassSurfaceVariant = Color(0xCDE4F0FC)
+val GlassPrimary = Color(0xFF347FC5)
+val GlassSecondary = Color(0xFF318FAF)
+val GlassTertiary = Color(0xFF647FC4)
+val GlassTextPrimary = Color(0xFF1A2E45)
+val GlassTextSecondary = Color(0xFF5C718A)
 
-// Heatmap Levels (Frosted Dark Mode)
-val HeatmapLevel0 = Color(0xFF293950)
-val HeatmapLevel1 = Color(0xFF334F77)
-val HeatmapLevel2 = Color(0xFF426DA3)
-val HeatmapLevel3 = Color(0xFF648FC7)
-val HeatmapLevel4 = Color(0xFFA8CCFF)
+val HeatmapLevel0 = Color(0xFFE7F0FA)
+val HeatmapLevel1 = Color(0xFFD0E5FB)
+val HeatmapLevel2 = Color(0xFFA8CFFA)
+val HeatmapLevel3 = Color(0xFF6FAAE2)
+val HeatmapLevel4 = GlassPrimary

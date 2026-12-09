@@ -666,8 +666,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.ensureBanglaSyllabusSeeded()
 
             val themeSetting = repository.getSetting("theme", app.getInitialTheme())
-            _currentTheme.value = themeSetting
-            app.saveCachedTheme(themeSetting)
+            val activeTheme = themeSetting.takeIf { it == "glass" } ?: "glass"
+            _currentTheme.value = activeTheme
+            app.saveCachedTheme(activeTheme)
+            if (themeSetting != activeTheme) repository.setSetting("theme", activeTheme)
 
             val langSetting = repository.getSetting("language", app.getInitialLanguage())
             _language.value = langSetting

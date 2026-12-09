@@ -33,12 +33,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.niloy.focentra.ui.components.FocentraFloatingNavBar
 import com.niloy.focentra.ui.screens.*
+import com.niloy.focentra.ui.theme.FocentraGlassBackdrop
 import com.niloy.focentra.ui.theme.FocentraTheme
 import com.niloy.focentra.service.StudyReminderScheduler
 import com.niloy.focentra.viewmodel.MainViewModel
@@ -136,29 +136,20 @@ class MainActivity : ComponentActivity() {
             }
 
             FocentraTheme(themeName = currentTheme) {
-                Crossfade(
-                    targetState = isFullScreenFocus,
-                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                    label = "focus_mode_transition"
-                ) { showFocusMode ->
-                if (showFocusMode) {
-                    FullScreenFocusScreen(viewModel = viewModel)
-                } else {
-                    Scaffold(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(nestedScrollConnection)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.background,
-                                        Color(0xFF111D31),
-                                        MaterialTheme.colorScheme.background
-                                    )
-                                )
-                            ),
-                        containerColor = Color.Transparent,
-                        topBar = {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    FocentraGlassBackdrop(modifier = Modifier.matchParentSize())
+                    Crossfade(
+                        targetState = isFullScreenFocus,
+                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                        label = "focus_mode_transition"
+                    ) { showFocusMode ->
+                        if (showFocusMode) {
+                            FullScreenFocusScreen(viewModel = viewModel)
+                        } else {
+                            Scaffold(
+                                modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection),
+                                containerColor = Color.Transparent,
+                                topBar = {
                             TopAppBar(
                                 title = {
                                     if (currentTab == NavigationTab.DASHBOARD) {
@@ -322,14 +313,14 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                                )
+                                    colors = TopAppBarDefaults.topAppBarColors(
+                                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.64f),
+                                        titleContentColor = MaterialTheme.colorScheme.onBackground
+                                    )
                             )
                         }
                     ) { innerPadding ->
-                        Box(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.fillMaxSize()) {
                             AnimatedContent(
                                 targetState = currentTab,
                                 transitionSpec = {
@@ -365,28 +356,29 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
-                            val shouldShowBottomBar = currentTab != NavigationTab.SUBJECTS &&
+                                    val shouldShowBottomBar = currentTab != NavigationTab.SUBJECTS &&
                                     currentTab != NavigationTab.ACHIEVEMENTS &&
                                     currentTab != NavigationTab.PRESETS &&
                                     currentTab != NavigationTab.NOTIFICATIONS
 
-                            AnimatedVisibility(
+                                    AnimatedVisibility(
                                 visible = isBottomBarVisible.value && shouldShowBottomBar,
                                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                                 modifier = Modifier.align(Alignment.BottomCenter)
-                            ) {
-                                FocentraFloatingNavBar(
-                                    currentTab = currentTab,
-                                    onTabSelected = { tab ->
-                                        viewModel.navigateTo(tab)
+                                    ) {
+                                        FocentraFloatingNavBar(
+                                            currentTab = currentTab,
+                                            onTabSelected = { tab ->
+                                                viewModel.navigateTo(tab)
+                                            }
+                                        )
                                     }
-                                )
+                                }
                             }
                         }
                     }
                 }
-            }
         }
     }
 }

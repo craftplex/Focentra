@@ -101,7 +101,7 @@ fun NotificationScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.52f))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.16f))
             .padding(horizontal = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
@@ -204,7 +204,7 @@ private fun NotificationCardItem(
         NotificationType.REVISION_DUE -> MaterialTheme.colorScheme.primary
         NotificationType.INACTIVITY_WARNING -> Color(0xFFF59E0B)
         NotificationType.GOAL_WARNING, NotificationType.DAILY_TARGET -> Color(0xFF10B981)
-        NotificationType.RECAP_REMINDER -> Color(0xFF818CF8)
+        NotificationType.RECAP_REMINDER -> MaterialTheme.colorScheme.tertiary
         NotificationType.MOTIVATION -> MaterialTheme.colorScheme.primary
     }
 

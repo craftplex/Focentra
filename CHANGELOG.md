@@ -7,12 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [8.0.14] - 2026-12-09
+## [8.0.15] - 2026-12-09
 
 - **Reminder Reliability**: Rotate motivational titles and quotes by date and schedule slot so repeated alerts receive fresh messages.
 - **Navigation Cleanup**: Remove the Revision HUB screen and its navigation entry; revision reminders now open the notification list.
-- **Frosted Glass Theme**: Apply a cool, translucent glass-inspired visual system throughout the app.
-- **Version Bump**: Update `versionCode` to `78` and `versionName` to `8.0.14`, ahead of the existing GitHub releases.
+- **Light Glass Redesign**: Replace the previous dark appearance with a fresh macOS-inspired white and light-blue frosted-glass interface across the app.
+- **Version Bump**: Increment the current `versionCode` to `79` and `versionName` to `8.0.15`.
 
 ## [8.0.11] - 2026-11-13
 

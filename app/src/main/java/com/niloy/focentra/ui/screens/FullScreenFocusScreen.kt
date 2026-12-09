@@ -113,7 +113,7 @@ fun FullScreenFocusScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.56f))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.18f))
             .statusBarsPadding()
             .navigationBarsPadding()
             .clickable(

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.niloy.focentra.ui.theme.GlassPrimary
 
 @Composable
 fun StatCard(
@@ -216,7 +217,7 @@ fun getSubjectIcon(iconName: String): ImageVector {
     }
 }
 
-fun parseColorHex(hex: String, defaultColor: Color = Color(0xFF6366F1)): Color {
+fun parseColorHex(hex: String, defaultColor: Color = GlassPrimary): Color {
     return try {
         val clean = if (hex.startsWith("#")) hex.substring(1) else hex
         val colorInt = if (clean.length == 6) {

@@ -26,7 +26,7 @@ class FocentraApp : Application() {
     val timerEngine by lazy { TimerEngine.getInstance(this, repository) }
 
     fun getInitialTheme(): String {
-        return prefs.getString("saved_theme", "midnight") ?: "midnight"
+        return prefs.getString("saved_theme", "glass") ?: "glass"
     }
 
     fun saveCachedTheme(theme: String) {

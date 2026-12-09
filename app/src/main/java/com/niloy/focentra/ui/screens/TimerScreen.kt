@@ -393,7 +393,7 @@ fun TimerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.52f))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.16f))
     ) {
         Box(
             modifier = Modifier

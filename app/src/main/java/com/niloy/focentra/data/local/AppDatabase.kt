@@ -229,7 +229,7 @@ abstract class AppDatabase : RoomDatabase() {
             achievementDao.insertAchievements(achievements)
 
             // Default Settings
-            settingDao.setSetting(SettingEntity("theme", "midnight"))
+            settingDao.setSetting(SettingEntity("theme", "glass"))
             settingDao.setSetting(SettingEntity("screen_awake", "true"))
             settingDao.setSetting(SettingEntity("sound_enabled", "true"))
             settingDao.setSetting(SettingEntity("vibration_intensity", "MEDIUM"))

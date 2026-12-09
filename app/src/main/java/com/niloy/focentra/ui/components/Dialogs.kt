@@ -432,7 +432,7 @@ private fun parseColorHex(hex: String): Color {
     return try {
         Color(android.graphics.Color.parseColor(hex))
     } catch (e: Exception) {
-        Color(0xFF818CF8)
+        Color(0xFF347FC5)
     }
 }
 

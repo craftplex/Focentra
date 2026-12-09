@@ -16,7 +16,6 @@ data class DashboardUiState(
     val subjects: List<SubjectEntity> = emptyList(),
     val chapters: List<ChapterEntity> = emptyList(),
     val brainDumpNotes: List<BrainDumpNote> = emptyList(),
-    val activeNotifications: List<AppNotification> = emptyList(),
     val periodStats: PeriodStatistics = PeriodStatistics(TimePeriod.THIS_WEEK),
     val isLoading: Boolean = false
 )

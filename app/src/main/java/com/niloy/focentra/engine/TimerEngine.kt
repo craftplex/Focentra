@@ -150,8 +150,6 @@ class TimerEngine private constructor(
 
     private val _uiState = MutableStateFlow(TimerUiState())
     val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
-    private val _savedRevisionSessions = MutableSharedFlow<StudySessionEntity>(extraBufferCapacity = 8)
-    val savedRevisionSessions: SharedFlow<StudySessionEntity> = _savedRevisionSessions.asSharedFlow()
 
     private var sessionStartMs: Long = 0L
     private var runningSegmentStartMs: Long = 0L
@@ -434,7 +432,6 @@ class TimerEngine private constructor(
         )
 
         runBlocking(Dispatchers.IO) { repository.insertSession(sessionEntity) }
-        if (isRevisionSession(sessionEntity)) _savedRevisionSessions.tryEmit(sessionEntity)
 
         _uiState.value = currentState.copy(
             status = TimerStatus.IDLE,
@@ -470,7 +467,6 @@ class TimerEngine private constructor(
                 updatedTimestamp = System.currentTimeMillis()
             )
             repository.insertSession(updated)
-            if (isRevisionSession(updated)) _savedRevisionSessions.emit(updated)
             _uiState.value = _uiState.value.copy(
                 showCompletionSheet = false,
                 status = TimerStatus.IDLE,
@@ -478,10 +474,6 @@ class TimerEngine private constructor(
             )
         }
     }
-
-    private fun isRevisionSession(session: StudySessionEntity): Boolean =
-        session.topic.contains("revision", ignoreCase = true) ||
-            session.sessionType.equals("REVISION", ignoreCase = true)
 
     fun dismissCompletionSheet() {
         val completed = _uiState.value.completedSessionData ?: run {
@@ -491,15 +483,6 @@ class TimerEngine private constructor(
                 completedSessionData = null
             )
             return
-        }
-
-        val isRevisionLike = completed.topic.contains("Revision", ignoreCase = true) ||
-            completed.sessionType.equals("REVISION", ignoreCase = true)
-
-        if (!isRevisionLike) {
-            // Do NOT auto-save on dismiss.
-            // Let user explicitly choose Save/Cancel.
-            // This avoids duplicate insertion.
         }
 
         _uiState.value = _uiState.value.copy(

@@ -155,8 +155,6 @@ data class ChapterEntity(
     val completedTimestamp: Long = 0L,
     val totalClasses: Int = 10,
     val completedClassesCount: Int = 0,
-    val isRevision1Completed: Boolean = false,
-    val isRevision2Completed: Boolean = false,
     val orderIndex: Int = 0,
     val historicalStudySeconds: Long = 0L
 )
@@ -178,23 +176,6 @@ data class NotificationEntity(
 )
 
 @Entity(
-    tableName = "revision_skips",
-    indices = [
-        Index(value = ["subjectName"]),
-        Index(value = ["chapterName"])
-    ]
-)
-data class RevisionSkipEntity(
-    @PrimaryKey
-    val id: String,
-    val subjectName: String,
-    val chapterName: String,
-    val reason: String,
-    val skippedAtTimestamp: Long = System.currentTimeMillis(),
-    val scheduledRecapTimestamp: Long
-)
-
-@Entity(
     tableName = "trash_items",
     indices = [Index(value = ["deletedAt"])]
 )
@@ -211,7 +192,6 @@ object TrashItemType {
     const val DATABASE_ROWS = "DATABASE_ROWS"
     const val APP_SNAPSHOT = "APP_SNAPSHOT"
     const val TODAYS_STUDY_DATA = "TODAYS_STUDY_DATA"
-    const val REVISION_RECORD = "REVISION_RECORD"
     const val BRAIN_DUMP_NOTE = "BRAIN_DUMP_NOTE"
     const val BRAIN_DUMP_NOTES = "BRAIN_DUMP_NOTES"
     const val EXAM_TARGET = "EXAM_TARGET"

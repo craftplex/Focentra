@@ -305,24 +305,6 @@ interface NotificationDao {
 }
 
 @Dao
-interface RevisionSkipDao {
-    @Query("SELECT * FROM revision_skips ORDER BY skippedAtTimestamp DESC")
-    fun getAllSkipsFlow(): Flow<List<RevisionSkipEntity>>
-
-    @Query("SELECT COUNT(*) FROM revision_skips WHERE subjectName = :subjectName AND chapterName = :chapterName")
-    suspend fun getSkipCountForChapter(subjectName: String, chapterName: String): Int
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSkip(skip: RevisionSkipEntity)
-
-    @Delete
-    suspend fun deleteSkip(skip: RevisionSkipEntity)
-
-    @Query("DELETE FROM revision_skips")
-    suspend fun clearAllSkips()
-}
-
-@Dao
 interface TrashDao {
     @Query("SELECT * FROM trash_items ORDER BY deletedAt DESC")
     fun getAllTrashItemsFlow(): Flow<List<TrashItemEntity>>

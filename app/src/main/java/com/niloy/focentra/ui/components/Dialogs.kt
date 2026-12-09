@@ -439,8 +439,7 @@ private fun parseColorHex(hex: String): Color {
 @Composable
 fun NotificationCenterDialog(
     notifications: List<com.niloy.focentra.viewmodel.AppNotification>,
-    onDismiss: () -> Unit,
-    onStartRevision: ((subjectName: String, chapterName: String) -> Unit)? = null
+    onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -514,7 +513,7 @@ fun NotificationCenterDialog(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "সবগুলো অধ্যায়ের পড়া ও রিভিশন সঠিক ট্র্যাকে রয়েছে!",
+                            text = "সবগুলো অধ্যায়ের পড়া সঠিক ট্র্যাকে রয়েছে!",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -531,7 +530,6 @@ fun NotificationCenterDialog(
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = when (notif.type) {
-                                    com.niloy.focentra.viewmodel.NotificationType.REVISION_DUE -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
                                     com.niloy.focentra.viewmodel.NotificationType.INACTIVITY_WARNING -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
                                     com.niloy.focentra.viewmodel.NotificationType.GOAL_WARNING -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
                                     else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
@@ -539,7 +537,6 @@ fun NotificationCenterDialog(
                                 border = androidx.compose.foundation.BorderStroke(
                                     1.dp,
                                     when (notif.type) {
-                                        com.niloy.focentra.viewmodel.NotificationType.REVISION_DUE -> MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
                                         else -> MaterialTheme.colorScheme.outlineVariant
                                     }
                                 ),
@@ -555,14 +552,12 @@ fun NotificationCenterDialog(
                                     ) {
                                         Icon(
                                             imageVector = when (notif.type) {
-                                                com.niloy.focentra.viewmodel.NotificationType.REVISION_DUE -> Icons.Default.Warning
                                                 com.niloy.focentra.viewmodel.NotificationType.INACTIVITY_WARNING -> Icons.Default.Schedule
                                                 com.niloy.focentra.viewmodel.NotificationType.GOAL_WARNING -> Icons.Default.Flag
                                                 else -> Icons.Default.Lightbulb
                                             },
                                             contentDescription = null,
                                             tint = when (notif.type) {
-                                                com.niloy.focentra.viewmodel.NotificationType.REVISION_DUE -> MaterialTheme.colorScheme.error
                                                 else -> MaterialTheme.colorScheme.primary
                                             },
                                             modifier = Modifier.size(18.dp)
@@ -581,20 +576,6 @@ fun NotificationCenterDialog(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
 
-                                    if (notif.type == com.niloy.focentra.viewmodel.NotificationType.REVISION_DUE && onStartRevision != null) {
-                                        Button(
-                                            onClick = {
-                                                onStartRevision(notif.subjectName, notif.chapterName)
-                                                onDismiss()
-                                            },
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                                            modifier = Modifier.align(Alignment.End)
-                                        ) {
-                                            Text("৩০ মি. রিভিশন শুরু করুন", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -611,54 +592,6 @@ fun NotificationCenterDialog(
             }
         }
     }
-}
-
-@Composable
-fun RevisionLockWarningDialog(
-    revisionSubject: String,
-    revisionChapter: String,
-    onDismiss: () -> Unit,
-    onStartRevisionNow: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Default.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(36.dp)
-            )
-        },
-        title = {
-            Text(
-                text = "⚠️ রিভিশন লক ওয়ার্নিং!",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center
-            )
-        },
-        text = {
-            Text(
-                text = "«$revisionSubject» বিষয়ের «$revisionChapter» অধ্যায়টি ৩ দিন আগে শেষ হয়েছে। রিভিশনের নিয়ম অনুযায়ী আগে এই অধ্যায়টি ৩০ মিনিট রিভিশন করতে হবে! রিভিশন শেষ না করা পর্যন্ত অন্য সাবজেক্ট শুরু করা লক থাকবে।",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onStartRevisionNow,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("৩০ মিনিট রিভিশন শুরু করুন")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("বাতিল")
-            }
-        }
-    )
 }
 
 @Composable
@@ -956,7 +889,7 @@ fun ManualStudyDataDialog(
     var rating by remember { mutableIntStateOf(4) }
     var selectedTargetId by remember { mutableStateOf("") }
 
-    val categories = listOf("Study", "Exam Prep", "Assignment", "Revision", "Research")
+    val categories = listOf("Study", "Exam Prep", "Assignment", "Research")
     val sessionDateText = remember(sessionTimestamp) {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sessionTimestamp))
     }

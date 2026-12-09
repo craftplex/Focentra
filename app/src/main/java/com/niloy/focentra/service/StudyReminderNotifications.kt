@@ -20,7 +20,6 @@ import com.niloy.focentra.MainActivity
 import com.niloy.focentra.R
 import com.niloy.focentra.data.local.entity.NotificationEntity
 import com.niloy.focentra.data.local.entity.ReminderEntity
-import com.niloy.focentra.data.local.entity.ChapterEntity
 import com.niloy.focentra.viewmodel.NotificationType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,8 +34,6 @@ object StudyReminderNotifications {
 
     const val ACTION_FIRE_REMINDER = "com.niloy.focentra.action.FIRE_REMINDER"
     const val ACTION_SCHEDULED_ALERT = "com.niloy.focentra.action.SCHEDULED_ALERT"
-    const val ACTION_REVISION_ALARM = "com.niloy.focentra.action.REVISION_ALARM"
-    const val ACTION_RECAP_ALARM = "com.niloy.focentra.action.RECAP_ALARM"
     const val ACTION_DAILY_TARGET_7AM = "com.niloy.focentra.action.DAILY_TARGET_7AM"
     const val ACTION_DAILY_TARGET_730AM = "com.niloy.focentra.action.DAILY_TARGET_730AM"
     const val ACTION_MOTIVATION_7AM = "com.niloy.focentra.action.MOTIVATION_7AM"
@@ -45,12 +42,7 @@ object StudyReminderNotifications {
 
     const val EXTRA_REMINDER_ID = "reminder_id"
     const val EXTRA_SCHEDULE_ID = "schedule_id"
-    const val EXTRA_CHAPTER_ID = "chapter_id"
     const val EXTRA_SUBJECT_NAME = "subject_name"
-    const val EXTRA_CHAPTER_NAME = "chapter_name"
-    const val EXTRA_RECAP_STAGE = "recap_stage"
-    const val EXTRA_DUE_AT = "due_at"
-    const val EXTRA_SKIP_AT = "skip_at"
 
     val MOTIVATIONAL_TITLES = listOf(
         "ওঠ, বই খোল!",
@@ -83,7 +75,7 @@ object StudyReminderNotifications {
         "সেরাটা এখনো বাকি",
         "শেষ না দেখে ছাড়বি না",
         "রোজ এক ধাপ উপরে",
-        "রিভিশনেই রাজা",
+        "পড়াতেই রাজা",
         "আজকের পড়া, কালকের পরিচয়",
         "জেদটা ধরে রাখ",
         "ঝড় এলেও মাথা নোয়াস না",
@@ -198,7 +190,7 @@ object StudyReminderNotifications {
         "ঝড়ে সেই গাছই টিকে থাকে, যার শিকড় গভীর। তোর শিকড় তোর প্রস্তুতি। আজ এমন প্রস্তুতি নে, যেন পরীক্ষার কোনো প্রশ্নই তোকে নাড়াতে না পারে।",
         "সময় যাবেই, তুই পড়লেও, না পড়লেও। শুধু পড়লে সময়টা তোর হয়ে যায়। চল, সময়টাকে আজ নিজের করে নে!",
         "তুই জন্মেছিস জয়ের জন্য, ভিড়ে হারিয়ে যাওয়ার জন্য নয়। নিজের ভেতরের সিংহটাকে জাগিয়ে তোল, আজ তোর গর্জনটা শোনাতে হবে রেজাল্টে!",
-        "রিভিশন ছাড়া পড়া মানে বালির ওপর ঘর বানানো, একটা ঢেউ এলেই সব শেষ। বারবার ঝালিয়ে নিজের জ্ঞানটাকে ইস্পাতের মতো শক্ত কর।",
+        "প্রতিদিনের মনোযোগই তোর জ্ঞানকে শক্ত করে। আজকের শেখাটা মন দিয়ে আয়ত্ত কর, সাফল্য নিজেই ধরা দেবে।",
         "প্রতিশোধ নিতে চাস? তাহলে সফল হ। অপমানের সবচেয়ে সুন্দর জবাব একটাই: এমন এক জয়, যেটাকে আর কেউ অস্বীকার করতে পারে না।",
         "আজকের পড়া হলো বীজ, কালকের সাফল্য হলো ফসল। যে বীজ বোনে না, সে ফসলের স্বপ্নও দেখতে পারে না। আজ প্রাণ ঢেলে বীজ বুনে দে!",
         "‘কাল থেকে শুরু করব’: এই একটা বাক্য কত স্বপ্নকে খেয়ে ফেলেছে! তোর সেই ‘কাল’ আজই। বই খোল, এখনই!",
@@ -283,45 +275,6 @@ object StudyReminderNotifications {
         "তোর স্বপ্নের জায়গাটা আর বেশি দূরে নয়। মাত্র কয়েকটা দিন, কয়েকটা অধ্যায়, কয়েকটা রাত। এই শেষ ধাক্কাটা পুরো শক্তি দিয়ে দে, আর পেছনে তাকাস না!"
     )
 
-    fun scheduleRecapReminders(
-        context: Context,
-        subjectName: String,
-        chapterName: String,
-        recapTimestamp: Long,
-        skippedAtTimestamp: Long
-    ) {
-        val requestCode = "recap:$subjectName:$chapterName:$recapTimestamp".hashCode()
-        listOf("1h", "30m").forEach { oldStage ->
-            val oldIntent = Intent(context, StudyReminderReceiver::class.java).apply {
-                action = ACTION_RECAP_ALARM
-                data = Uri.parse("focentra://recap/$oldStage/$recapTimestamp")
-            }
-            PendingIntent.getBroadcast(
-                context,
-                (recapTimestamp xor if (oldStage == "1h") 0x1111 else 0x3333).toInt(),
-                oldIntent,
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )?.let { (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(it) }
-        }
-        if (recapTimestamp <= System.currentTimeMillis()) return
-
-        val intent = Intent(context, StudyReminderReceiver::class.java).apply {
-            action = ACTION_RECAP_ALARM
-            data = Uri.parse("focentra://recap/$requestCode")
-            putExtra(EXTRA_SUBJECT_NAME, subjectName)
-            putExtra(EXTRA_CHAPTER_NAME, chapterName)
-            putExtra(EXTRA_DUE_AT, recapTimestamp)
-            putExtra(EXTRA_SKIP_AT, skippedAtTimestamp)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        StudyReminderScheduler.scheduleOneTime(context, recapTimestamp, pendingIntent)
-    }
-
     fun post(
         context: Context,
         notificationId: Int,
@@ -373,7 +326,7 @@ object StudyReminderNotifications {
                 "Focentra Study Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for revision due, study goals, motivational alerts, and scheduled reminders"
+                description = "Notifications for study goals, motivational alerts, and scheduled reminders"
             }
         )
     }
@@ -391,9 +344,7 @@ object StudyReminderNotifications {
     internal fun isReminderAction(intent: Intent?): Boolean =
         intent?.action in setOf(
             ACTION_FIRE_REMINDER,
-            ACTION_SCHEDULED_ALERT,
-            ACTION_REVISION_ALARM,
-            ACTION_RECAP_ALARM
+            ACTION_SCHEDULED_ALERT
         )
 
     internal fun systemNotificationId(reminderId: Long): Int =
@@ -403,11 +354,9 @@ object StudyReminderNotifications {
 object StudyReminderScheduler {
     fun scheduleAll(
         context: Context,
-        reminders: List<ReminderEntity>,
-        chapters: List<ChapterEntity> = emptyList()
+        reminders: List<ReminderEntity>
     ) {
         reminders.forEach { schedule(context, it) }
-        chapters.forEach { scheduleChapterRevisions(context, it) }
         scheduleDailyAlarms(context)
     }
 
@@ -449,84 +398,6 @@ object StudyReminderScheduler {
             setAlarm(context, alarmManager, triggerAt, pendingIntent)
         }
     }
-
-    fun scheduleChapterRevisions(context: Context, chapter: ChapterEntity) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val isComplete = chapter.tapCount >= 3 || chapter.status == "অধ্যায় Completely শেষ"
-        if (!isComplete) {
-            cancelChapterRevisions(context, chapter.id)
-            return
-        }
-
-        val completedAt = chapter.completedTimestamp.takeIf { it > 0L } ?: chapter.lastStudiedTimestamp
-        val app = context.applicationContext as? com.niloy.focentra.FocentraApp
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            val historyJson = app?.repository?.getSetting("revision_history_json", "") ?: ""
-            val history = parseRevisionHistoryRecords(historyJson).filter {
-                it.subjectName.equals(chapter.subjectName, ignoreCase = true) &&
-                    it.chapterName.equals(chapter.chapterName, ignoreCase = true)
-            }
-
-            val stageInfos = calculateSequentialRevisionStages(completedAt, history)
-            val nowMillis = System.currentTimeMillis()
-
-            stageInfos.forEach { info ->
-                val stage = info.stage
-                val dueAt = info.dueDateMs
-                val intent = revisionIntent(context, chapter.id, stage.id, dueAt ?: 0L, chapter.subjectName, chapter.chapterName)
-                val pendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    revisionRequestCode(chapter.id, stage.id),
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-
-                // Only schedule alarm for the active, unlocked (non-upcoming and non-completed) stage with future due time
-                if (!info.isCompleted && !info.isUpcoming && dueAt != null && dueAt > nowMillis) {
-                    setAlarm(context, alarmManager, dueAt, pendingIntent)
-                } else {
-                    alarmManager.cancel(pendingIntent)
-                }
-            }
-        }
-    }
-
-    fun cancelChapterRevisions(context: Context, chapterId: Long) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        revisionStages.forEach { stage ->
-            val intent = revisionIntent(context, chapterId, stage.id, 0L, "", "")
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                revisionRequestCode(chapterId, stage.id),
-                intent,
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            pendingIntent?.let(alarmManager::cancel)
-        }
-    }
-
-    internal fun revisionIntent(
-        context: Context,
-        chapterId: Long,
-        stage: String,
-        dueAt: Long,
-        subjectName: String,
-        chapterName: String
-    ): Intent = Intent(context, StudyReminderReceiver::class.java).apply {
-        action = StudyReminderNotifications.ACTION_REVISION_ALARM
-        data = Uri.parse("focentra://revision/$chapterId/$stage")
-        putExtra(StudyReminderNotifications.EXTRA_CHAPTER_ID, chapterId)
-        putExtra(StudyReminderNotifications.EXTRA_RECAP_STAGE, stage)
-        putExtra(StudyReminderNotifications.EXTRA_DUE_AT, dueAt)
-        putExtra(StudyReminderNotifications.EXTRA_SUBJECT_NAME, subjectName)
-        putExtra(StudyReminderNotifications.EXTRA_CHAPTER_NAME, chapterName)
-    }
-
-    internal fun revisionRequestCode(chapterId: Long, stage: String): Int =
-        "revision:$chapterId:$stage".hashCode()
-
-    internal fun revisionTitle(stage: String): String? =
-        revisionStages.firstOrNull { it.id == stage }?.title
 
     private fun setAlarm(
         context: Context,
@@ -662,103 +533,6 @@ class StudyReminderReceiver : BroadcastReceiver() {
                         }
                     }
 
-                    StudyReminderNotifications.ACTION_REVISION_ALARM -> {
-                        val chapterId = validIntent.getLongExtra(StudyReminderNotifications.EXTRA_CHAPTER_ID, -1L)
-                        val chapter = app.database.chapterDao().getChapterById(chapterId)
-                        val stage = validIntent.getStringExtra(StudyReminderNotifications.EXTRA_RECAP_STAGE) ?: return@launch
-                        val dueAt = validIntent.getLongExtra(StudyReminderNotifications.EXTRA_DUE_AT, 0L)
-                        if (chapter != null &&
-                            (chapter.tapCount >= 3 || chapter.status == "অধ্যায় Completely শেষ") &&
-                            dueAt > 0L
-                        ) {
-                            val completedAt = chapter.completedTimestamp.takeIf { it > 0L }
-                                ?: chapter.lastStudiedTimestamp
-                            val historyJson = app.repository.getSetting("revision_history_json", "")
-                            val history = parseRevisionHistoryRecords(historyJson).filter {
-                                it.subjectName.equals(chapter.subjectName, ignoreCase = true) &&
-                                    it.chapterName.equals(chapter.chapterName, ignoreCase = true)
-                            }
-                            val stageInfos = calculateSequentialRevisionStages(completedAt, history)
-                            val currentStageInfo = stageInfos.firstOrNull { it.stage.id == stage }
-
-                            // If this stage is already completed, still upcoming, or due time mismatch / future
-                            if (currentStageInfo == null ||
-                                currentStageInfo.isCompleted ||
-                                currentStageInfo.isUpcoming ||
-                                currentStageInfo.dueDateMs == null ||
-                                currentStageInfo.dueDateMs != dueAt ||
-                                dueAt > System.currentTimeMillis()
-                            ) return@launch
-                            val title = StudyReminderScheduler.revisionTitle(stage) ?: "Revision Due"
-                            val message = "সময় হয়েছে «${chapter.chapterName}» (${chapter.subjectName}) অধ্যায়টি অন্তত ১ ঘণ্টা রিভিশন করার।"
-                            val id = "rev_${chapter.id}_$stage"
-                            StudyReminderNotifications.post(
-                                context,
-                                id.hashCode(),
-                                title,
-                                message
-                            )
-                            app.repository.insertNotification(
-                                NotificationEntity(
-                                    id = id,
-                                    type = NotificationType.REVISION_DUE.name,
-                                    title = title,
-                                    message = message,
-                                    subjectName = chapter.subjectName,
-                                    chapterName = chapter.chapterName,
-                                    timestamp = dueAt
-                                )
-                            )
-                        }
-                    }
-
-                    StudyReminderNotifications.ACTION_RECAP_ALARM -> {
-                        val subjectName = validIntent.getStringExtra(StudyReminderNotifications.EXTRA_SUBJECT_NAME) ?: "General"
-                        val chapterName = validIntent.getStringExtra(StudyReminderNotifications.EXTRA_CHAPTER_NAME) ?: "Chapter"
-                        val title = "Revision Reminder"
-                        val message = "«$chapterName» ($subjectName) এর রিভিশন করার নির্ধারিত সময় হয়েছে।"
-                        val dueAt = validIntent.getLongExtra(
-                            StudyReminderNotifications.EXTRA_DUE_AT,
-                            System.currentTimeMillis()
-                        )
-                        val skippedAt = validIntent.getLongExtra(
-                            StudyReminderNotifications.EXTRA_SKIP_AT,
-                            dueAt
-                        )
-                        val historyJson = app.repository.getSetting("revision_history_json", "")
-                        val history = if (historyJson.isBlank()) org.json.JSONArray() else org.json.JSONArray(historyJson)
-                        val revisedSinceSkip = (0 until history.length()).any { index ->
-                            val record = history.getJSONObject(index)
-                            record.optString("subjectName").equals(subjectName, ignoreCase = true) &&
-                                record.optString("chapterName").equals(chapterName, ignoreCase = true) &&
-                                record.optLong("startTime", record.optLong("timestamp", 0L)) >= skippedAt &&
-                                record.optLong(
-                                    "durationSeconds",
-                                    record.optInt("durationMinutes", 0) * 60L
-                                ) >= 60L * 60L
-                        }
-                        if (revisedSinceSkip) return@launch
-                        val id = "rev_recap_${subjectName.hashCode()}_${chapterName.hashCode()}_${dueAt}"
-
-                        StudyReminderNotifications.post(
-                            context,
-                            id.hashCode(),
-                            title,
-                            message
-                        )
-                        app.repository.insertNotification(
-                            NotificationEntity(
-                                id = id,
-                                type = NotificationType.REVISION_DUE.name,
-                                title = title,
-                                message = message,
-                                subjectName = subjectName,
-                                chapterName = chapterName,
-                                timestamp = dueAt
-                            )
-                        )
-                    }
-
                     StudyReminderNotifications.ACTION_DAILY_TARGET_7AM,
                     StudyReminderNotifications.ACTION_DAILY_TARGET_730AM,
                     StudyReminderNotifications.ACTION_MOTIVATION_7AM,
@@ -817,8 +591,7 @@ class ReminderScheduleReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as FocentraApp
                 val reminders = app.repository.allReminders.first()
-                val chapters = app.repository.allChapters.first()
-                StudyReminderScheduler.scheduleAll(context, reminders, chapters)
+                StudyReminderScheduler.scheduleAll(context, reminders)
             } catch (exception: Exception) {
                 Log.e("StudyReminders", "Failed to restore scheduled reminders.", exception)
             } finally {

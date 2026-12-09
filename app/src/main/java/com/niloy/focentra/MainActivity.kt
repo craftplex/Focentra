@@ -111,8 +111,8 @@ class MainActivity : ComponentActivity() {
                 if (granted) viewModel.retrySystemNotifications()
             }
 
-            LaunchedEffect(reminders, chapters) {
-                StudyReminderScheduler.scheduleAll(context, reminders, chapters)
+            LaunchedEffect(reminders) {
+                StudyReminderScheduler.scheduleAll(context, reminders)
             }
 
             LaunchedEffect(Unit) {
@@ -151,6 +151,15 @@ class MainActivity : ComponentActivity() {
                                 containerColor = Color.Transparent,
                                 topBar = {
                             TopAppBar(
+                                modifier = Modifier
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color(0xE2DFEEFB))
+                                    .border(
+                                        1.dp,
+                                        Color(0xBFFFFFFF),
+                                        RoundedCornerShape(18.dp)
+                                    ),
                                 title = {
                                     if (currentTab == NavigationTab.DASHBOARD) {
                                         Text(
@@ -222,7 +231,6 @@ class MainActivity : ComponentActivity() {
                                             currentTab == NavigationTab.SETTINGS ||
                                             currentTab == NavigationTab.PRESETS
 
-                                    val activeNotifications by viewModel.activeNotifications.collectAsStateWithLifecycle()
                                     val unseenCount by viewModel.unseenNotificationCount.collectAsStateWithLifecycle()
 
                                     if (isMainScreen) {
@@ -314,7 +322,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                     colors = TopAppBarDefaults.topAppBarColors(
-                                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.64f),
+                                        containerColor = Color.Transparent,
                                         titleContentColor = MaterialTheme.colorScheme.onBackground
                                     )
                             )

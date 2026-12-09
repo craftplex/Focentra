@@ -188,7 +188,7 @@ fun SettingsScreen(
             title = { Text("Delete Today's Study Data?") },
             text = {
                 Text(
-                    "Today's saved study sessions and revisions will be moved to Trash. You can restore them later; they will not be permanently deleted unless you delete them yourself."
+                    "Today's saved study sessions will be moved to Trash. You can restore them later; they will not be permanently deleted unless you delete them yourself."
                 )
             },
             confirmButton = {
@@ -856,7 +856,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = if (exactAlarmAllowed) {
-                                        "Scheduled study and revision alerts can use exact times."
+                                        "Scheduled study alerts can use exact times."
                                     } else {
                                         "Android may delay reminders until this access is allowed."
                                     },
@@ -1062,7 +1062,7 @@ fun SettingsScreen(
                     ActionTile(
                         icon = Icons.Default.DeleteOutline,
                         title = "Delete Today's Study Data",
-                        subtitle = "Move today's saved study sessions and revisions to Trash",
+                        subtitle = "Move today's saved study sessions to Trash",
                         onClick = { showDeleteTodaysDataDialog = true }
                     )
 

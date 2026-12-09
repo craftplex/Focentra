@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [8.0.17] - 2026-12-09
+
+- **Complete Revision Removal**: Remove revision scheduling, dialogs, timer gates, notification filters, history, and revision-only database storage; migrate existing chapter progress safely.
+- **Glass UI Repair**: Restore a clear light-blue and white frosted-glass palette with legible, translucent rounded panels and a non-white header.
+- **Reminder Reliability**: Preserve date-and-slot motivational message rotation and scheduled study reminders.
+- **Version Bump**: Increment `versionCode` to `81` and `versionName` to `8.0.17`.
+
 ## [8.0.16] - 2026-12-09
 
 - **Reminder Reliability**: Rotate motivational titles and quotes by date and schedule slot so repeated alerts receive fresh messages.

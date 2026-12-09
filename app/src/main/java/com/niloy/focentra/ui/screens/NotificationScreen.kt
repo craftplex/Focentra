@@ -31,13 +31,12 @@ fun NotificationScreen(
     modifier: Modifier = Modifier
 ) {
     val dbNotifications by viewModel.dbNotifications.collectAsStateWithLifecycle()
-    val activeNotifications by viewModel.activeNotifications.collectAsStateWithLifecycle()
     val seenNotificationIds by viewModel.seenNotificationIds.collectAsStateWithLifecycle()
     val notificationStateLoaded by viewModel.notificationStateLoaded.collectAsStateWithLifecycle()
 
     var selectedFilter by remember { mutableStateOf("All") }
 
-    val allList = remember(dbNotifications, activeNotifications) {
+    val allList = remember(dbNotifications) {
         fun resolveType(rawType: String, title: String): NotificationType {
             val titleLower = title.lowercase(Locale.ROOT)
             if (titleLower.contains("ambient focus") ||
@@ -54,14 +53,16 @@ fun NotificationScreen(
                 if (parsed == NotificationType.GOAL_WARNING) NotificationType.DAILY_TARGET else parsed
             } catch (e: Exception) {
                 when {
-                    rawType.contains("RECAP") || titleLower.contains("recap") -> NotificationType.RECAP_REMINDER
-                    rawType.contains("REVISION") || rawType.contains("INACTIVITY") || titleLower.contains("revision") || titleLower.contains("streak") -> NotificationType.REVISION_DUE
+                    rawType.contains("INACTIVITY") || titleLower.contains("streak") -> NotificationType.INACTIVITY_WARNING
                     else -> NotificationType.MOTIVATION
                 }
             }
         }
 
-        val mappedDb = dbNotifications.map { entity ->
+        val mappedDb = dbNotifications.filterNot {
+            it.type.equals("REVISION_DUE", ignoreCase = true) ||
+                it.type.equals("RECAP_REMINDER", ignoreCase = true)
+        }.map { entity ->
             AppNotification(
                 id = entity.id,
                 type = resolveType(entity.type, entity.title),
@@ -73,20 +74,12 @@ fun NotificationScreen(
             )
         }
 
-        val mappedActive = activeNotifications.map { notif ->
-            notif.copy(type = resolveType(notif.type.name, notif.title))
-        }
-
-        val dbMap = mappedDb.associateBy { it.id }
-        val combined = (mappedActive.map { dbMap[it.id] ?: it } + mappedDb).distinctBy { it.id }
-        combined.sortedByDescending { it.timestamp }
+        mappedDb.sortedByDescending { it.timestamp }
     }
 
     val filteredNotifications = remember(allList, selectedFilter) {
         when (selectedFilter) {
             "Daily Target" -> allList.filter { it.type == NotificationType.GOAL_WARNING || it.type == NotificationType.DAILY_TARGET }
-            "Revision Due" -> allList.filter { it.type == NotificationType.REVISION_DUE || it.type == NotificationType.INACTIVITY_WARNING }
-            "Recap Reminder" -> allList.filter { it.type == NotificationType.RECAP_REMINDER }
             "Motivation" -> allList.filter { it.type == NotificationType.MOTIVATION }
             else -> allList
         }
@@ -113,7 +106,7 @@ fun NotificationScreen(
                 .fillMaxWidth()
                 .padding(bottom = 12.dp)
         ) {
-            val filters = listOf("All", "Daily Target", "Revision Due", "Recap Reminder", "Motivation")
+            val filters = listOf("All", "Daily Target", "Motivation")
             items(filters) { filter ->
                 FilterChip(
                     selected = selectedFilter == filter,
@@ -146,7 +139,7 @@ fun NotificationScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Your study reminders and revision alerts will be listed here.",
+                        text = "Your study reminders and motivational messages will be listed here.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         fontSize = 12.sp
@@ -161,13 +154,7 @@ fun NotificationScreen(
             ) {
                 items(filteredNotifications, key = { it.id }) { notif ->
                     val isUnseen = notificationStateLoaded && notif.id !in seenNotificationIds
-                    NotificationCardItem(
-                        notification = notif,
-                        isUnseen = isUnseen,
-                        onStartRevision = { subjectName, _ ->
-                            viewModel.startRevisionTimer(60, subjectName, notif.chapterName, notif.title)
-                        }
-                    )
+                    NotificationCardItem(notification = notif, isUnseen = isUnseen)
                 }
             }
         }
@@ -177,8 +164,7 @@ fun NotificationScreen(
 @Composable
 private fun NotificationCardItem(
     notification: AppNotification,
-    isUnseen: Boolean,
-    onStartRevision: (String, String) -> Unit
+    isUnseen: Boolean
 ) {
     val cardBgColor = if (isUnseen) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
@@ -193,18 +179,14 @@ private fun NotificationCardItem(
     }
 
     val iconVector = when (notification.type) {
-        NotificationType.REVISION_DUE -> Icons.Default.Autorenew
         NotificationType.INACTIVITY_WARNING -> Icons.Default.Warning
         NotificationType.GOAL_WARNING, NotificationType.DAILY_TARGET -> Icons.Default.AdsClick
-        NotificationType.RECAP_REMINDER -> Icons.Default.Schedule
         NotificationType.MOTIVATION -> Icons.Default.Lightbulb
     }
 
     val iconTint = when (notification.type) {
-        NotificationType.REVISION_DUE -> MaterialTheme.colorScheme.primary
         NotificationType.INACTIVITY_WARNING -> Color(0xFFF59E0B)
         NotificationType.GOAL_WARNING, NotificationType.DAILY_TARGET -> Color(0xFF10B981)
-        NotificationType.RECAP_REMINDER -> MaterialTheme.colorScheme.tertiary
         NotificationType.MOTIVATION -> MaterialTheme.colorScheme.primary
     }
 
@@ -306,27 +288,6 @@ private fun NotificationCardItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (notification.type == NotificationType.REVISION_DUE && notification.subjectName.isNotBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = { onStartRevision(notification.subjectName, notification.chapterName) },
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Start 30m Revision",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-            }
         }
     }
 }

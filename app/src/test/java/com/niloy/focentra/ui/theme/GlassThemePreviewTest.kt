@@ -38,8 +38,8 @@ class GlassThemePreviewTest {
 
     @Test
     fun rendersTranslucentGlassPanelsOverTheBlurredBackdrop() {
-        assertTrue("Glass panels must reveal their backdrop", GlassSurface.alpha <= 0.46f)
-        assertTrue("Variant panels must reveal their backdrop", GlassSurfaceVariant.alpha <= 0.41f)
+        assertTrue("Glass panels must stay translucent but readable", GlassSurface.alpha in 0.8f..0.95f)
+        assertTrue("Variant panels must stay translucent but readable", GlassSurfaceVariant.alpha in 0.8f..0.95f)
         assertTrue("Glass panels need a light-catching edge", GlassBorder.alpha >= 0.69f)
 
         composeTestRule.setContent {

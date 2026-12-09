@@ -768,7 +768,6 @@ val CHAPTER_STATUS_OPTIONS = listOf(
     "পড়া চলছে",
     "পড়া শেষ পর্যায়ে",
     "পড়া শেষ",
-    "রিভিশন চলছে",
     "অধ্যায় Completely শেষ"
 )
 
@@ -937,7 +936,6 @@ fun ChapterSequentialTrackerView(
                                             "পড়া চলছে" -> 2
                                             "পড়া শেষ পর্যায়ে" -> 2
                                             "পড়া শেষ" -> 2
-                                            "রিভিশন চলছে" -> 2
                                             "অধ্যায় Completely শেষ" -> 3
                                             else -> chapter.tapCount
                                         }

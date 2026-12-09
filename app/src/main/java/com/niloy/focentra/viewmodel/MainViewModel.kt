@@ -12,10 +12,6 @@ import com.niloy.focentra.data.repository.calculateStreak
 import com.niloy.focentra.engine.*
 import com.niloy.focentra.service.StudyReminderNotifications
 import com.niloy.focentra.service.StudyReminderScheduler
-import com.niloy.focentra.service.revisionDueAt
-import com.niloy.focentra.service.revisionStages
-import com.niloy.focentra.service.revisionStageId
-import com.niloy.focentra.service.calculateSequentialRevisionStages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -28,9 +24,7 @@ import java.util.*
 import org.json.JSONObject
 
 enum class NotificationType {
-    REVISION_DUE,
     DAILY_TARGET,
-    RECAP_REMINDER,
     INACTIVITY_WARNING,
     GOAL_WARNING,
     MOTIVATION
@@ -77,18 +71,6 @@ data class ExamTarget(
     val chapterIds: List<Long> = emptyList()
 )
 
-data class RevisionRecord(
-    val id: String = UUID.randomUUID().toString(),
-    val subjectName: String,
-    val chapterName: String,
-    val durationMinutes: Int,
-    val startTime: Long = System.currentTimeMillis(),
-    val endTime: Long = System.currentTimeMillis(),
-    val timestamp: Long = System.currentTimeMillis(),
-    val revisionStage: String = "Revision",
-    val durationSeconds: Long = durationMinutes * 60L
-)
-
 data class DashboardWidgetOrder(
     val id: String,
     val title: String,
@@ -101,23 +83,6 @@ private fun toBanglaDigits(input: String): String {
         '5' to '৫', '6' to '৬', '7' to '৭', '8' to '৮', '9' to '৯'
     )
     return input.map { map[it] ?: it }.joinToString("")
-}
-
-internal fun isRevisionTopic(topic: String): Boolean =
-    topic.contains("revision", ignoreCase = true)
-
-internal fun revisionCompletionKey(session: StudySessionEntity): String =
-    "${session.startTime}:${session.endTime}:${session.subject}:${session.topic}"
-
-internal fun chapterAfterRevision(chapter: ChapterEntity, revisedAt: Long): ChapterEntity {
-    val isComplete = chapter.tapCount >= 3 || chapter.status == "অধ্যায় Completely শেষ"
-    val originalCompletionTime = chapter.completedTimestamp.takeIf { it > 0L }
-        ?: chapter.lastStudiedTimestamp.takeIf { isComplete }
-        ?: chapter.completedTimestamp
-    return chapter.copy(
-        lastStudiedTimestamp = revisedAt,
-        completedTimestamp = originalCompletionTime
-    )
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -163,7 +128,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retrySystemNotifications() {
-        StudyReminderScheduler.scheduleAll(getApplication(), reminders.value, chapters.value)
+        StudyReminderScheduler.scheduleAll(getApplication(), reminders.value)
     }
 
     private fun persistNotificationIds(key: String, ids: Set<String>) {
@@ -235,7 +200,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val dailyTasks = repository.allTasks.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
     val chapters = repository.allChapters.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
     val dbNotifications = repository.allNotifications.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-    val dbRevisionSkips = repository.allRevisionSkips.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val trashItems = repository.allTrashItems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun addChapter(subjectId: Long, subjectName: String, chapterName: String) {
@@ -267,7 +231,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val updated = chapter.copy(tapCount = newTapCount, status = newStatus, lastStudiedTimestamp = now, completedTimestamp = compTime)
             repository.updateChapter(updated)
-            StudyReminderScheduler.scheduleChapterRevisions(getApplication(), updated)
         }
     }
 
@@ -276,7 +239,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val newTapCount = when (newStatus) {
             "পড়া শুরু হয় নাই" -> 0
             "পড়া শুরু হয়েছে" -> 1
-            "পড়া চলছে", "পড়া শেষ পর্যায়ে", "পড়া শেষ", "রিভিশন চলছে" -> 2
+            "পড়া চলছে", "পড়া শেষ পর্যায়ে", "পড়া শেষ" -> 2
             "অধ্যায় Completely শেষ" -> 3
             else -> chapter.tapCount.coerceIn(0, 3)
         }
@@ -289,7 +252,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val updated = chapter.copy(status = newStatus, tapCount = newTapCount, lastStudiedTimestamp = now, completedTimestamp = compTime)
             repository.updateChapter(updated)
-            StudyReminderScheduler.scheduleChapterRevisions(getApplication(), updated)
         }
     }
 
@@ -385,51 +347,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         list.filter { it.startTime in startOfToday..now }.sumOf { it.actualFocusedSeconds } / 60
     }.stateIn(viewModelScope, SharingStarted.Lazily, 0L)
 
-    // Revision History Log Feature
-    private val _revisionHistory = MutableStateFlow<List<RevisionRecord>>(emptyList())
-    val revisionHistory: StateFlow<List<RevisionRecord>> = _revisionHistory.asStateFlow()
-
-    // Derived states optimized on Dispatchers.Default background threads
-    val activeNotifications = combine(chapters, _revisionHistory) { chapterList, history ->
-        kotlinx.coroutines.withContext(Dispatchers.Default) {
-            val list = mutableListOf<AppNotification>()
-            val now = System.currentTimeMillis()
-            chapterList.forEach { ch ->
-                val isCompleted = ch.tapCount >= 3 || ch.status == "অধ্যায় Completely শেষ"
-                if (!isCompleted) return@forEach
-                val completedAt = ch.completedTimestamp.takeIf { it > 0L } ?: ch.lastStudiedTimestamp
-                if (completedAt <= 0L) return@forEach
-
-                val chapterHistory = history.filter {
-                    it.subjectName.equals(ch.subjectName, ignoreCase = true) &&
-                        it.chapterName.equals(ch.chapterName, ignoreCase = true)
-                }
-                val stageInfos = calculateSequentialRevisionStages(completedAt, chapterHistory)
-                stageInfos.forEach { info ->
-                    // Only active (not upcoming and not completed) stages with an reached due date generate due notifications
-                    if (!info.isCompleted && !info.isUpcoming && info.dueDateMs != null && info.dueDateMs <= now) {
-                        val notifId = "rev_${ch.id}_${info.stage.id}"
-                        list.add(
-                            AppNotification(
-                                id = notifId,
-                                type = NotificationType.REVISION_DUE,
-                                title = info.stage.title,
-                                message = "সময় হয়েছে «${ch.chapterName}» (${ch.subjectName}) অধ্যায়টি অন্তত ১ ঘণ্টা রিভিশন করার।",
-                                subjectName = ch.subjectName,
-                                chapterName = ch.chapterName,
-                                timestamp = info.dueDateMs
-                            )
-                        )
-                    }
-                }
-            }
-
-            list.toList()
-        }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    val unseenNotificationCount = combine(activeNotifications, _seenNotificationIds, _notificationStateLoaded) { active, seen, isLoaded ->
-        if (isLoaded) active.count { it.id !in seen } else 0
+    val unseenNotificationCount = combine(dbNotifications, _seenNotificationIds, _notificationStateLoaded) { saved, seen, isLoaded ->
+        if (isLoaded) saved.count { !it.isRead && it.id !in seen } else 0
     }.stateIn(viewModelScope, SharingStarted.Lazily, 0)
 
     val streakInfo = sessions.map { sessionList ->
@@ -472,195 +391,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _examTargets = MutableStateFlow<List<ExamTarget>>(emptyList())
     val examTargets: StateFlow<List<ExamTarget>> = _examTargets.asStateFlow()
 
-    fun recordRevisionSkip(
-        subjectName: String,
-        chapterName: String,
-        reason: String,
-        scheduledRecapTimestamp: Long,
-        onResult: (Boolean, String) -> Unit
-    ) {
-        viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            val currentSkips = app.database.revisionSkipDao()
-                .getSkipCountForChapter(subjectName, chapterName)
-            if (currentSkips >= 5) {
-                onResult(false, "Maximum 5 dismissals reached for «$chapterName». Complete 10 hours of study for this chapter before starting other subjects.")
-                return@launch
-            }
-            if (scheduledRecapTimestamp <= now || scheduledRecapTimestamp > now + 4L * 24L * 60L * 60L * 1000L) {
-                onResult(false, "Choose a reminder time within the next 4 days.")
-                return@launch
-            }
-            if (reason.isBlank()) {
-                onResult(false, "Please enter the reason for dismissing this revision.")
-                return@launch
-            }
-
-            val skipEntity = RevisionSkipEntity(
-                id = UUID.randomUUID().toString(),
-                subjectName = subjectName,
-                chapterName = chapterName,
-                reason = reason.trim(),
-                skippedAtTimestamp = now,
-                scheduledRecapTimestamp = scheduledRecapTimestamp
-            )
-            repository.insertRevisionSkip(skipEntity)
-
-            StudyReminderNotifications.scheduleRecapReminders(
-                getApplication(),
-                subjectName,
-                chapterName,
-                scheduledRecapTimestamp,
-                now
-            )
-
-            val recapNotif = NotificationEntity(
-                id = "recap_scheduled_${skipEntity.id}",
-                type = NotificationType.RECAP_REMINDER.name,
-                title = "Revision Recap Scheduled",
-                message = "Revision for «$chapterName» ($subjectName) skipped and scheduled for recap.",
-                subjectName = subjectName,
-                chapterName = chapterName,
-                timestamp = System.currentTimeMillis()
-            )
-            repository.insertNotification(recapNotif)
-
-            _snackbarMessage.emit("Revision skipped. Recap scheduled successfully!")
-            onResult(true, "Skip recorded successfully.")
-        }
-    }
-
-    fun timerStartWarningFor(targetSubject: String, targetChapter: String): String? {
-        for (item in mandatoryRevisionNotifications()) {
-            val requirement = revisionRequirement(item) ?: continue
-            val isTargetMatching = targetSubject.trim().equals(item.subjectName.trim(), ignoreCase = true) &&
-                targetChapter.trim().equals(item.chapterName.trim(), ignoreCase = true)
-            if (!isTargetMatching) {
-                val hoursText = if (requirement.first == 3600L) "1 hour of revision" else "10 hours of study"
-                return "Revision is due: complete $hoursText for «${item.chapterName}» in ${item.subjectName} when you can. You can still start this timer."
-            }
-        }
-        return null
-    }
-
-    fun pendingMandatoryRevision(): AppNotification? =
-        mandatoryRevisionNotifications().firstOrNull { revisionRequirement(it) != null }
-
-    private fun mandatoryRevisionNotifications(): List<AppNotification> {
-        val dueRevisions = activeNotifications.value.filter { it.type == NotificationType.REVISION_DUE }
-        val lockNotifications = dbRevisionSkips.value
-            .groupBy { "${it.subjectName.lowercase(Locale.ROOT)}|${it.chapterName.lowercase(Locale.ROOT)}" }
-            .values
-            .mapNotNull { skips ->
-                val latest = skips.maxByOrNull { it.skippedAtTimestamp } ?: return@mapNotNull null
-                if (skips.size < 5 || latest.scheduledRecapTimestamp > System.currentTimeMillis()) return@mapNotNull null
-                val existingDue = dueRevisions.any {
-                    it.subjectName.equals(latest.subjectName, ignoreCase = true) &&
-                        it.chapterName.equals(latest.chapterName, ignoreCase = true)
-                }
-                if (existingDue) return@mapNotNull null
-                AppNotification(
-                    id = "revision_lock_${latest.subjectName.hashCode()}_${latest.chapterName.hashCode()}",
-                    type = NotificationType.REVISION_DUE,
-                    title = "10-hour chapter study required",
-                    message = "Study «${latest.chapterName}» for 10 hours when you can; revision is recommended before focusing on another subject.",
-                    subjectName = latest.subjectName,
-                    chapterName = latest.chapterName,
-                    timestamp = latest.scheduledRecapTimestamp
-                )
-            }
-        return dueRevisions + lockNotifications
-    }
-
-    private fun revisionRequirement(notification: AppNotification): Pair<Long, Long>? {
-        val matchingSkips = dbRevisionSkips.value.filter {
-            it.subjectName.equals(notification.subjectName, ignoreCase = true) &&
-                it.chapterName.equals(notification.chapterName, ignoreCase = true)
-        }
-        val skipCount = matchingSkips.size
-        val lastSkip = matchingSkips.maxByOrNull { it.skippedAtTimestamp }
-        if (skipCount in 1..5 && lastSkip != null && lastSkip.scheduledRecapTimestamp > System.currentTimeMillis()) {
-            return null
-        }
-
-        val requiredSeconds = if (skipCount >= 5) 10L * 60L * 60L else 60L * 60L
-        val gateStart = if (skipCount >= 5 && lastSkip != null) {
-            lastSkip.scheduledRecapTimestamp
-        } else {
-            notification.timestamp
-        }
-        val completedSeconds = if (skipCount >= 5) {
-            sessions.value.filter { session ->
-                session.subject.equals(notification.subjectName, ignoreCase = true) &&
-                    session.selectedChapter.equals(notification.chapterName, ignoreCase = true) &&
-                    session.startTime >= gateStart
-            }.sumOf { it.actualFocusedSeconds }
-        } else {
-            revisionHistory.value.filter {
-                it.subjectName.equals(notification.subjectName, ignoreCase = true) &&
-                    it.chapterName.equals(notification.chapterName, ignoreCase = true) &&
-                    it.startTime >= gateStart
-            }.sumOf { it.durationSeconds }
-        }
-        return if (completedSeconds < requiredSeconds) requiredSeconds to gateStart else null
-    }
-
-    fun recordRevision(
-        subjectName: String,
-        chapterName: String,
-        durationMinutes: Int,
-        startTime: Long = System.currentTimeMillis() - (durationMinutes.coerceAtLeast(1) * 60 * 1000L),
-        endTime: Long = System.currentTimeMillis(),
-        stage: String = "Revision",
-        durationSeconds: Long = durationMinutes.coerceAtLeast(0) * 60L
-    ) {
-        val newRecord = RevisionRecord(
-            subjectName = subjectName.ifBlank { "General" },
-            chapterName = chapterName.ifBlank { "General Revision" },
-            durationMinutes = (durationSeconds / 60L).toInt().coerceAtLeast(1),
-            startTime = startTime,
-            endTime = endTime,
-            timestamp = endTime,
-            revisionStage = stage.ifBlank { "Revision" },
-            durationSeconds = durationSeconds.coerceAtLeast(0L)
-        )
-        val existing = _revisionHistory.value.firstOrNull()
-        if (existing != null &&
-            existing.subjectName == newRecord.subjectName &&
-            existing.chapterName == newRecord.chapterName &&
-            (System.currentTimeMillis() - existing.endTime) < 2000L) {
-            return
-        }
-
-        _revisionHistory.value = listOf(newRecord) + _revisionHistory.value
-        persistRevisionHistory()
-
-        val matchingChapter = chapters.value.find {
-            it.subjectName.equals(subjectName, ignoreCase = true) &&
-            it.chapterName.equals(chapterName, ignoreCase = true)
-        }
-        if (matchingChapter != null) {
-            val now = System.currentTimeMillis()
-            val updatedChapter = chapterAfterRevision(matchingChapter, now)
-            updateChapter(updatedChapter)
-            StudyReminderScheduler.scheduleChapterRevisions(getApplication(), updatedChapter)
-        }
-    }
-
-    fun deleteRevisionRecord(id: String) {
-        val record = _revisionHistory.value.firstOrNull { it.id == id } ?: return
-        viewModelScope.launch {
-            repository.addTrashItem(
-                title = "Revision — ${record.chapterName}",
-                itemType = TrashItemType.REVISION_RECORD,
-                payloadJson = JSONObject().put("record", revisionRecordJson(record)).toString()
-            )
-            _revisionHistory.value = _revisionHistory.value.filterNot { it.id == id }
-            saveRevisionHistory(_revisionHistory.value)
-            _snackbarMessage.emit("Revision moved to Trash.")
-        }
-    }
-
     init {
         viewModelScope.launch {
             repository.ensureBanglaSyllabusSeeded()
@@ -687,38 +417,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             loadPersistentUserData()
         }
 
-        viewModelScope.launch {
-            timerEngine.savedRevisionSessions.collect { session ->
-                val chapterName = session.selectedChapter.ifBlank { session.topic }
-                recordRevision(
-                    subjectName = session.subject.ifBlank { "General" },
-                    chapterName = chapterName,
-                    durationMinutes = (session.actualFocusedSeconds / 60L).toInt(),
-                    startTime = session.startTime,
-                    endTime = session.endTime,
-                    stage = session.topic.ifBlank { "Revision" },
-                    durationSeconds = session.actualFocusedSeconds
-                )
-            }
-        }
-
-        viewModelScope.launch {
-            activeNotifications.collect { notifications ->
-                notifications.forEach { notif ->
-                    repository.insertNotification(
-                        NotificationEntity(
-                            id = notif.id,
-                            type = notif.type.name,
-                            title = notif.title,
-                            message = notif.message,
-                            subjectName = notif.subjectName,
-                            chapterName = notif.chapterName,
-                            timestamp = notif.timestamp
-                        )
-                    )
-                }
-            }
-        }
     }
 
     private suspend fun loadPersistentUserData() {
@@ -785,66 +483,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _notificationStateLoaded.value = true
 
-            // Load Revision History
-            _revisionHistory.value = emptyList()
-            val rhJson = repository.getSetting("revision_history_json", "")
-            if (rhJson.isNotBlank()) {
-                val array = org.json.JSONArray(rhJson)
-                val list = mutableListOf<RevisionRecord>()
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val st = obj.optLong("startTime", 0L)
-                    val et = obj.optLong("endTime", 0L)
-                    val ts = obj.optLong("timestamp", System.currentTimeMillis())
-                    list.add(
-                        RevisionRecord(
-                            id = obj.optString("id", UUID.randomUUID().toString()),
-                            subjectName = obj.optString("subjectName", ""),
-                            chapterName = obj.optString("chapterName", ""),
-                            durationMinutes = obj.optInt("durationMinutes", 30),
-                            startTime = if (st > 0) st else ts,
-                            endTime = if (et > 0) et else ts,
-                            timestamp = ts,
-                            revisionStage = obj.optString("revisionStage", "Revision"),
-                            durationSeconds = obj.optLong(
-                                "durationSeconds",
-                                obj.optInt("durationMinutes", 30) * 60L
-                            )
-                        )
-                    )
-                }
-                _revisionHistory.value = list
-            }
-
-            val savedRevisionSessions = repository.getAllSessionsList().filter {
-                isRevisionTopic(it.topic) && it.selectedChapter.isNotBlank()
-            }
-            val missingRevisionRecords = savedRevisionSessions
-                .filterNot { session ->
-                    _revisionHistory.value.any {
-                        it.subjectName.equals(session.subject, ignoreCase = true) &&
-                            it.chapterName.equals(session.selectedChapter, ignoreCase = true) &&
-                            it.startTime == session.startTime &&
-                            it.endTime == session.endTime
-                    }
-                }
-                .map { session ->
-                    RevisionRecord(
-                        id = "session_${session.startTime}_${session.endTime}",
-                        subjectName = session.subject.ifBlank { "General" },
-                        chapterName = session.selectedChapter,
-                        durationMinutes = (session.actualFocusedSeconds / 60L).toInt().coerceAtLeast(1),
-                        startTime = session.startTime,
-                        endTime = session.endTime,
-                        timestamp = session.endTime,
-                        revisionStage = session.topic,
-                        durationSeconds = session.actualFocusedSeconds
-                    )
-                }
-            if (missingRevisionRecords.isNotEmpty()) {
-                _revisionHistory.value = missingRevisionRecords + _revisionHistory.value
-                persistRevisionHistory()
-            }
         } catch (e: Exception) {
             e.printStackTrace()
             _notificationStateLoaded.value = true
@@ -860,17 +498,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-
-    private fun persistRevisionHistory() {
-        viewModelScope.launch {
-            try {
-                saveRevisionHistory(_revisionHistory.value)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
 
     private fun persistExamTargets() {
         viewModelScope.launch {
@@ -888,12 +515,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         repository.setSetting("brain_dumps_json", array.toString())
     }
 
-    private suspend fun saveRevisionHistory(records: List<RevisionRecord>) {
-        val array = org.json.JSONArray()
-        records.forEach { array.put(revisionRecordJson(it)) }
-        repository.setSetting("revision_history_json", array.toString())
-    }
-
     private suspend fun saveExamTargets(targets: List<ExamTarget>) {
         val array = org.json.JSONArray()
         targets.forEach { array.put(examTargetJson(it)) }
@@ -906,18 +527,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         put("timestamp", note.timestamp)
         put("subject", note.subject)
         put("isDone", note.isDone)
-    }
-
-    private fun revisionRecordJson(record: RevisionRecord) = JSONObject().apply {
-        put("id", record.id)
-        put("subjectName", record.subjectName)
-        put("chapterName", record.chapterName)
-        put("durationMinutes", record.durationMinutes)
-        put("durationSeconds", record.durationSeconds)
-        put("startTime", record.startTime)
-        put("endTime", record.endTime)
-        put("timestamp", record.timestamp)
-        put("revisionStage", record.revisionStage)
     }
 
     private fun examTargetJson(target: ExamTarget) = JSONObject().apply {
@@ -1003,7 +612,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             showTimerStartBlock()
             return false
         }
-        showRevisionTimerWarning(preset.subject, chapter)
         timerEngine.configureSession(
             mode = mode,
             subject = preset.subject,
@@ -1031,7 +639,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             showTimerStartBlock()
             return false
         }
-        showRevisionTimerWarning(subject, chapter)
         timerEngine.configureSession(
             mode = mode,
             subject = subject,
@@ -1063,7 +670,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             showTimerStartBlock()
             return false
         }
-        showRevisionTimerWarning(subject, chapter)
         timerEngine.configureSession(
             mode = mode,
             subject = subject,
@@ -1084,36 +690,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun startRevisionTimer(
-        durationMinutes: Int,
-        subject: String,
-        chapter: String,
-        stage: String = "Revision"
-    ): Boolean {
-        if (!ensureTimerIdle()) {
-            showTimerStartBlock()
-            return false
-        }
-        showRevisionTimerWarning(subject, chapter)
-        timerEngine.configureSession(
-            mode = SessionMode.COUNTDOWN,
-            subject = subject,
-            selectedChapter = chapter,
-            topic = "Revision: $stage",
-            durationMinutes = maxOf(60, durationMinutes)
-        )
-        timerEngine.startSession()
-        _currentTab.value = NavigationTab.TIMER
-        return true
-    }
-
     private fun ensureTimerIdle(): Boolean {
         return timerEngine.uiState.value.status == TimerStatus.IDLE
-    }
-
-    private fun showRevisionTimerWarning(subject: String, chapter: String) {
-        val warning = timerStartWarningFor(subject, chapter) ?: return
-        viewModelScope.launch { _snackbarMessage.emit(warning) }
     }
 
     private fun showTimerStartBlock() {
@@ -1283,24 +861,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteTodaysStudyData(startTime: Long, endTimeExclusive: Long, dateLabel: String) {
         viewModelScope.launch {
-            val deletedRevisions = _revisionHistory.value.filter {
-                it.startTime < endTimeExclusive && it.endTime >= startTime
-            }
-            val revisionJson = org.json.JSONArray().apply {
-                deletedRevisions.forEach { put(revisionRecordJson(it)) }
-            }.toString()
             val movedCount = repository.archiveTodaysStudyData(
                 startTime = startTime,
                 endTimeExclusive = endTimeExclusive,
-                revisionRecordsJson = revisionJson,
                 dateLabel = dateLabel
             )
             if (movedCount == 0) {
                 _snackbarMessage.emit("No study data found for today.")
                 return@launch
             }
-            _revisionHistory.value = _revisionHistory.value.filterNot { it in deletedRevisions }
-            saveRevisionHistory(_revisionHistory.value)
             _snackbarMessage.emit("$movedCount study record(s) moved to Trash.")
         }
     }
@@ -1311,7 +880,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.clearAllAppDataToTrash()
             _brainDumpNotes.value = emptyList()
             _examTargets.value = emptyList()
-            _revisionHistory.value = emptyList()
             val themeSetting = repository.getSetting("theme", app.getInitialTheme())
             _currentTheme.value = themeSetting
             app.saveCachedTheme(themeSetting)
@@ -1340,7 +908,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } ?: return@launch
             if (item.itemType == TrashItemType.APP_SNAPSHOT ||
                 item.itemType == TrashItemType.TODAYS_STUDY_DATA ||
-                item.itemType == TrashItemType.REVISION_RECORD ||
                 item.itemType == TrashItemType.BRAIN_DUMP_NOTE ||
                 item.itemType == TrashItemType.BRAIN_DUMP_NOTES ||
                 item.itemType == TrashItemType.EXAM_TARGET
@@ -1439,8 +1006,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             StudyReminderScheduler.scheduleAll(
                 getApplication(),
-                repository.allReminders.first(),
-                repository.allChapters.first()
+                repository.allReminders.first()
             )
         }
     }

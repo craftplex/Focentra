@@ -27,10 +27,9 @@ class DashboardViewModel(
         },
         combine(
             mainViewModel.brainDumpNotes,
-            mainViewModel.activeNotifications,
             mainViewModel.periodStatistics
-        ) { brainDumps, notifs, stats ->
-            Triple(brainDumps, notifs, stats)
+        ) { brainDumps, stats ->
+            Pair(brainDumps, stats)
         }
     ) { part1, part2 ->
         val mins = part1.first
@@ -39,8 +38,7 @@ class DashboardViewModel(
         val subs = part1.third.second
         val chaps = part1.third.third
         val brainDumps = part2.first
-        val notifs = part2.second
-        val stats = part2.third
+        val stats = part2.second
 
         DashboardUiState(
             todayFocusedMinutes = mins,
@@ -49,7 +47,6 @@ class DashboardViewModel(
             subjects = subs,
             chapters = chaps,
             brainDumpNotes = brainDumps,
-            activeNotifications = notifs,
             periodStats = stats
         )
     }.stateIn(

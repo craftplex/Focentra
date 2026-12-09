@@ -3,8 +3,8 @@ package com.niloy.focentra.ui.theme
 import androidx.compose.ui.graphics.Color
 
 val GlassBackground = Color(0xFFF0F6FD)
-val GlassSurface = Color(0x73FFFFFF)
-val GlassSurfaceVariant = Color(0x66D4E8FA)
+val GlassSurface = Color(0xE6FFFFFF)
+val GlassSurfaceVariant = Color(0xDDE5F0FA)
 val GlassPrimary = Color(0xFF347FC5)
 val GlassSecondary = Color(0xFF318FAF)
 val GlassTertiary = Color(0xFF647FC4)

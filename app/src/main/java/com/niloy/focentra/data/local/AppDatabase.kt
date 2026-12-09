@@ -34,10 +34,9 @@ data class SyllabusData(
         StudyTaskEntity::class,
         ChapterEntity::class,
         NotificationEntity::class,
-        RevisionSkipEntity::class,
         TrashItemEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -52,7 +51,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): StudyTaskDao
     abstract fun chapterDao(): ChapterDao
     abstract fun notificationDao(): NotificationDao
-    abstract fun revisionSkipDao(): RevisionSkipDao
     abstract fun trashDao(): TrashDao
 
     companion object {
@@ -176,6 +174,49 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE `chapters_without_revision` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `subjectId` INTEGER NOT NULL,
+                        `subjectName` TEXT NOT NULL,
+                        `chapterName` TEXT NOT NULL,
+                        `tapCount` INTEGER NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `lastStudiedTimestamp` INTEGER NOT NULL,
+                        `completedTimestamp` INTEGER NOT NULL,
+                        `totalClasses` INTEGER NOT NULL,
+                        `completedClassesCount` INTEGER NOT NULL,
+                        `orderIndex` INTEGER NOT NULL,
+                        `historicalStudySeconds` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `chapters_without_revision` (
+                        `id`, `subjectId`, `subjectName`, `chapterName`, `tapCount`, `status`,
+                        `lastStudiedTimestamp`, `completedTimestamp`, `totalClasses`,
+                        `completedClassesCount`, `orderIndex`, `historicalStudySeconds`
+                    )
+                    SELECT `id`, `subjectId`, `subjectName`, `chapterName`, `tapCount`, `status`,
+                        `lastStudiedTimestamp`, `completedTimestamp`, `totalClasses`,
+                        `completedClassesCount`, `orderIndex`, `historicalStudySeconds`
+                    FROM `chapters`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `chapters`")
+                db.execSQL("ALTER TABLE `chapters_without_revision` RENAME TO `chapters`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_chapters_subjectId` ON `chapters` (`subjectId`)")
+                db.execSQL("DROP TABLE IF EXISTS `revision_skips`")
+                db.execSQL("DELETE FROM `notifications` WHERE UPPER(`type`) IN ('REVISION_DUE', 'RECAP_REMINDER')")
+                db.execSQL("DELETE FROM `user_settings` WHERE `key` = 'revision_history_json'")
+                db.execSQL("UPDATE `chapters` SET `status` = 'পড়া চলছে' WHERE `status` = 'রিভিশন চলছে'")
+            }
+        }
+
         fun getDatabase(context: Context, scope: CoroutineScope = CoroutineScope(Dispatchers.IO)): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -183,7 +224,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "focentra_database.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigration()
                     .addCallback(DatabaseCallback(scope))
                     .build()

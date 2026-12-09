@@ -61,8 +61,7 @@ class FocentraApp : Application() {
             }
             StudyReminderScheduler.scheduleAll(
                 this@FocentraApp,
-                repository.allReminders.first(),
-                repository.allChapters.first()
+                repository.allReminders.first()
             )
         }
     }

@@ -116,7 +116,7 @@ class StudyRepositorySubjectTest {
     }
 
     @Test
-    fun deletingTodaysStudyDataArchivesAndRestoresSessionsAndRevisions() = runBlocking {
+    fun deletingTodaysStudyDataArchivesAndRestoresSessions() = runBlocking {
         repository.insertSession(
             StudySessionEntity(
                 startTime = 1_100L,
@@ -139,16 +139,13 @@ class StudyRepositorySubjectTest {
                 subject = "Chemistry"
             )
         )
-        val revisions = """[{"id":"revision-1","subjectName":"Physics","chapterName":"Motion"}]"""
-
         val moved = repository.archiveTodaysStudyData(
             startTime = 1_000L,
             endTimeExclusive = 2_000L,
-            revisionRecordsJson = revisions,
             dateLabel = "Test day"
         )
 
-        assertEquals(2, moved)
+        assertEquals(1, moved)
         assertEquals("Chemistry", database.sessionDao().getAllSessions().single().subject)
         val trashed = database.trashDao().getAllTrashItemsFlow().first().single()
         assertEquals(TrashItemType.TODAYS_STUDY_DATA, trashed.itemType)
@@ -156,9 +153,6 @@ class StudyRepositorySubjectTest {
         repository.restoreTrashItem(trashed.id)
 
         assertEquals(2, database.sessionDao().getAllSessions().size)
-        assertTrue(
-            database.settingDao().getSettingValue("revision_history_json")?.contains("revision-1") == true
-        )
         assertTrue(database.trashDao().getAllTrashItemsFlow().first().isEmpty())
     }
 

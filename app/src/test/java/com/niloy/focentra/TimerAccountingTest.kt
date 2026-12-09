@@ -5,14 +5,7 @@ import com.niloy.focentra.engine.PomodoroSessionTotals
 import com.niloy.focentra.engine.TimerStatus
 import com.niloy.focentra.engine.pomodoroPauseStartedAt
 import com.niloy.focentra.engine.timerTimeSnapshot
-import com.niloy.focentra.data.local.entity.ChapterEntity
-import com.niloy.focentra.data.local.entity.StudySessionEntity
-import com.niloy.focentra.viewmodel.chapterAfterRevision
-import com.niloy.focentra.viewmodel.isRevisionTopic
-import com.niloy.focentra.viewmodel.revisionCompletionKey
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TimerAccountingTest {
@@ -86,68 +79,4 @@ class TimerAccountingTest {
         assertEquals(3_720L, snapshot.focusedSeconds)
     }
 
-    @Test
-    fun onlyRevisionTopicsAreClassifiedAsRevisionSessions() {
-        assertTrue(isRevisionTopic("Revision Stopwatch"))
-        assertTrue(isRevisionTopic("7-day revision"))
-        assertFalse(isRevisionTopic("Calculus"))
-        assertFalse(isRevisionTopic(""))
-    }
-
-    @Test
-    fun revisionCompletionIdentityDoesNotUseTheUnpersistedSessionId() {
-        val first = StudySessionEntity(
-            startTime = 1_000L,
-            endTime = 2_000L,
-            durationSeconds = 1L,
-            actualFocusedSeconds = 1L,
-            pausedSeconds = 0L,
-            sessionType = "STOPWATCH",
-            subject = "Physics",
-            topic = "Revision"
-        )
-        val second = first.copy(startTime = 3_000L, endTime = 4_000L)
-
-        assertEquals(0L, first.id)
-        assertEquals(0L, second.id)
-        assertTrue(revisionCompletionKey(first) != revisionCompletionKey(second))
-    }
-
-    @Test
-    fun completingRevisionDoesNotResetChapterCompletionDate() {
-        val chapter = ChapterEntity(
-            subjectId = 1L,
-            subjectName = "Physics",
-            chapterName = "Motion",
-            tapCount = 3,
-            status = "অধ্যায় Completely শেষ",
-            lastStudiedTimestamp = 10_000L,
-            completedTimestamp = 5_000L
-        )
-
-        val revisedChapter = chapterAfterRevision(chapter, revisedAt = 20_000L)
-
-        assertEquals(20_000L, revisedChapter.lastStudiedTimestamp)
-        assertEquals(5_000L, revisedChapter.completedTimestamp)
-        assertEquals(chapter.status, revisedChapter.status)
-        assertEquals(chapter.tapCount, revisedChapter.tapCount)
-    }
-
-    @Test
-    fun revisionPreservesLegacyCompletionDateFromLastStudyTimestamp() {
-        val chapter = ChapterEntity(
-            subjectId = 1L,
-            subjectName = "Physics",
-            chapterName = "Motion",
-            tapCount = 3,
-            status = "অধ্যায় Completely শেষ",
-            lastStudiedTimestamp = 5_000L,
-            completedTimestamp = 0L
-        )
-
-        val revisedChapter = chapterAfterRevision(chapter, revisedAt = 20_000L)
-
-        assertEquals(20_000L, revisedChapter.lastStudiedTimestamp)
-        assertEquals(5_000L, revisedChapter.completedTimestamp)
-    }
 }

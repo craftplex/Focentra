@@ -9,7 +9,7 @@ This document outlines the development trajectory of **Focentra**, categorizing 
 - [x] **Production Ready Stable Release (v8.0.0)**:
   - [x] Full codebase audit & performance optimization for microsecond queries and lag-free UI rendering.
   - [x] Zero-crash background timer service with real-time Android notification shade chronometer integration.
-  - [x] 100% bug-free syllabus chapter tracking, revision hub, analytics, and notification center.
+  - [x] 100% bug-free syllabus chapter tracking, analytics, and notification center.
 
 ---
 

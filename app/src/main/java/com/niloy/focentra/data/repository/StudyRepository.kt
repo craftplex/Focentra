@@ -24,6 +24,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
+import java.util.Locale
 
 private fun android.util.JsonWriter.writeJsonValue(jsonValue: Any?) {
     when (jsonValue) {
@@ -118,8 +119,7 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
         "user_settings",
         "daily_tasks",
         "chapters",
-        "notifications",
-        "revision_skips"
+        "notifications"
     )
 
     val allSessions: Flow<List<StudySessionEntity>> = database.sessionDao().getAllSessionsFlow()
@@ -133,7 +133,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
     val allTasks: Flow<List<StudyTaskEntity>> = database.taskDao().getAllTasksFlow()
     val allChapters: Flow<List<ChapterEntity>> = database.chapterDao().getAllChaptersFlow()
     val allNotifications: Flow<List<NotificationEntity>> = database.notificationDao().getAllNotificationsFlow()
-    val allRevisionSkips: Flow<List<RevisionSkipEntity>> = database.revisionSkipDao().getAllSkipsFlow()
     val allTrashItems: Flow<List<TrashItemEntity>> = database.trashDao().getAllTrashItemsFlow()
 
     suspend fun insertNotification(notification: NotificationEntity) = withContext(Dispatchers.IO) {
@@ -169,32 +168,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                     table = "notifications",
                     selectSql = "SELECT * FROM notifications",
                     deleteSql = "DELETE FROM notifications"
-                )
-            )
-        )
-    }
-
-    suspend fun insertRevisionSkip(skip: RevisionSkipEntity) = withContext(Dispatchers.IO) {
-        database.revisionSkipDao().insertSkip(skip)
-    }
-
-    suspend fun getSkipCountForChapter(subjectName: String, chapterName: String): Int = withContext(Dispatchers.IO) {
-        database.revisionSkipDao().getSkipCountForChapter(subjectName, chapterName)
-    }
-
-    suspend fun deleteRevisionSkip(skip: RevisionSkipEntity) = withContext(Dispatchers.IO) {
-        archiveSingleStringRow("Revision skip", "revision_skips", skip.id)
-    }
-
-    suspend fun clearAllRevisionSkips() = withContext(Dispatchers.IO) {
-        archiveTableData(
-            title = "Revision skips",
-            itemType = TrashItemType.DATABASE_ROWS,
-            selections = listOf(
-                TrashTableAction(
-                    table = "revision_skips",
-                    selectSql = "SELECT * FROM revision_skips",
-                    deleteSql = "DELETE FROM revision_skips"
                 )
             )
         )
@@ -678,11 +651,8 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
     suspend fun archiveTodaysStudyData(
         startTime: Long,
         endTimeExclusive: Long,
-        revisionRecordsJson: String,
         dateLabel: String
     ): Int = withContext(Dispatchers.IO) {
-        val revisionRecords = JSONArray(revisionRecordsJson)
-        val extra = JSONObject().put("revisionRecords", revisionRecords)
         archiveTableData(
             title = "Study data — $dateLabel",
             itemType = TrashItemType.TODAYS_STUDY_DATA,
@@ -694,9 +664,7 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                     deleteSql = "DELETE FROM study_sessions WHERE startTime < ? AND endTime >= ?",
                     deleteArgs = arrayOf(endTimeExclusive, startTime)
                 )
-            ),
-            extraPayload = extra,
-            additionalItemCount = revisionRecords.length()
+            )
         ).also {
             if (it > 0) checkAndUnlockAchievements()
         }
@@ -777,18 +745,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                 }
                 TrashItemType.TODAYS_STUDY_DATA -> {
                     restoreTableRows(payload.getJSONObject("tables"))
-                    mergeSettingArray(
-                        key = "revision_history_json",
-                        additions = payload.optJSONArray("revisionRecords") ?: JSONArray(),
-                        idField = "id"
-                    )
-                }
-                TrashItemType.REVISION_RECORD -> {
-                    mergeSettingArray(
-                        key = "revision_history_json",
-                        additions = JSONArray().put(payload.getJSONObject("record")),
-                        idField = "id"
-                    )
                 }
                 TrashItemType.BRAIN_DUMP_NOTE -> {
                     mergeSettingArray(
@@ -956,6 +912,9 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
             val rows = tables.optJSONArray(table) ?: return@forEach
             for (rowIndex in 0 until rows.length()) {
                 val row = rows.getJSONObject(rowIndex)
+                if (table == "notifications" &&
+                    row.optString("type").uppercase(Locale.ROOT) in setOf("REVISION_DUE", "RECAP_REMINDER")
+                ) continue
                 val values = ContentValues()
                 val keys = row.keys()
                 while (keys.hasNext()) {
@@ -1284,8 +1243,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
             obj.put("completedTimestamp", chapter.completedTimestamp)
             obj.put("totalClasses", chapter.totalClasses)
             obj.put("completedClassesCount", chapter.completedClassesCount)
-            obj.put("isRevision1Completed", chapter.isRevision1Completed)
-            obj.put("isRevision2Completed", chapter.isRevision2Completed)
             obj.put("orderIndex", chapter.orderIndex)
             obj.put("historicalStudySeconds", chapter.historicalStudySeconds)
             chaptersArray.put(obj)
@@ -1424,8 +1381,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                 jWriter.name("completedTimestamp").value(chapter.completedTimestamp)
                 jWriter.name("totalClasses").value(chapter.totalClasses)
                 jWriter.name("completedClassesCount").value(chapter.completedClassesCount)
-                jWriter.name("isRevision1Completed").value(chapter.isRevision1Completed)
-                jWriter.name("isRevision2Completed").value(chapter.isRevision2Completed)
                 jWriter.name("orderIndex").value(chapter.orderIndex)
                 jWriter.name("historicalStudySeconds").value(chapter.historicalStudySeconds)
                 jWriter.endObject()
@@ -1741,8 +1696,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
                             completedTimestamp = obj.optLong("completedTimestamp", 0L),
                             totalClasses = obj.optInt("totalClasses", 10),
                             completedClassesCount = obj.optInt("completedClassesCount", 0),
-                            isRevision1Completed = obj.optBoolean("isRevision1Completed", false),
-                            isRevision2Completed = obj.optBoolean("isRevision2Completed", false),
                             orderIndex = obj.optInt("orderIndex", 0),
                             historicalStudySeconds = obj.optLong(
                                 "historicalStudySeconds",

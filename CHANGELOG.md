@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [8.0.18] - 2026-12-09
+
+- **Cooler Glass Palette**: Reduce broad white fills with blue-tinted translucent surfaces and a cool-blue header while retaining legibility and frosted-glass layering.
+- **Version Bump**: Increment `versionCode` to `82` and `versionName` to `8.0.18`.
+
 ## [8.0.17] - 2026-12-09
 
 - **Complete Revision Removal**: Remove revision scheduling, dialogs, timer gates, notification filters, history, and revision-only database storage; migrate existing chapter progress safely.

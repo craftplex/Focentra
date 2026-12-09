@@ -154,10 +154,10 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                                     .clip(RoundedCornerShape(18.dp))
-                                    .background(Color(0xE2DFEEFB))
+                                    .background(Color(0xE2D3E5F6))
                                     .border(
                                         1.dp,
-                                        Color(0xBFFFFFFF),
+                                        Color(0xBFEAF4FF),
                                         RoundedCornerShape(18.dp)
                                     ),
                                 title = {

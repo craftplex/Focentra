@@ -177,13 +177,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _language = MutableStateFlow(app.getInitialLanguage())
     val language: StateFlow<String> = _language.asStateFlow()
 
-    // Daynexa Integration State
-    private val _isDaynexaConnected = MutableStateFlow(false)
-    val isDaynexaConnected: StateFlow<Boolean> = _isDaynexaConnected.asStateFlow()
-
-    private val _daynexaConnectedAt = MutableStateFlow(0L)
-    val daynexaConnectedAt: StateFlow<Long> = _daynexaConnectedAt.asStateFlow()
-
     // Snackbar event channel
     private val _snackbarMessage = MutableSharedFlow<String>()
     val snackbarMessage: SharedFlow<String> = _snackbarMessage.asSharedFlow()
@@ -405,12 +398,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _language.value = langSetting
             app.saveCachedLanguage(langSetting)
 
-            val daynexaEnabled = repository.getSetting("daynexa_integration_enabled", "false")
-            _isDaynexaConnected.value = daynexaEnabled.equals("true", ignoreCase = true)
-
-            val daynexaTime = repository.getSetting("daynexa_connected_timestamp", "0")
-            _daynexaConnectedAt.value = daynexaTime.toLongOrNull() ?: 0L
-
             val streakPass = repository.getSetting("streak_pass_month", "")
             _streakPassUsedMonth.value = streakPass
 
@@ -536,21 +523,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         put("targetHours", target.targetHours.toDouble())
         put("subject", target.subject)
         put("notes", target.notes)
-    }
-
-    fun setDaynexaConsent(enabled: Boolean) {
-        _isDaynexaConnected.value = enabled
-        val now = if (enabled) System.currentTimeMillis() else 0L
-        _daynexaConnectedAt.value = now
-        viewModelScope.launch {
-            repository.setSetting("daynexa_integration_enabled", if (enabled) "true" else "false")
-            repository.setSetting("daynexa_connected_timestamp", now.toString())
-            if (enabled) {
-                _snackbarMessage.emit("Daynexa Integration connected (API v1).")
-            } else {
-                _snackbarMessage.emit("Daynexa Integration disconnected.")
-            }
-        }
     }
 
     fun navigateTo(tab: NavigationTab) {
@@ -886,8 +858,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val langSetting = repository.getSetting("language", app.getInitialLanguage())
             _language.value = langSetting
             app.saveCachedLanguage(langSetting)
-            _isDaynexaConnected.value = false
-            _daynexaConnectedAt.value = 0L
             _streakPassUsedMonth.value = ""
             loadPersistentUserData()
             StudyReminderScheduler.scheduleAll(
@@ -921,10 +891,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val lang = repository.getSetting("language", app.getInitialLanguage())
                 _language.value = lang
                 app.saveCachedLanguage(lang)
-                _isDaynexaConnected.value = repository.getSetting("daynexa_integration_enabled", "false")
-                    .equals("true", ignoreCase = true)
-                _daynexaConnectedAt.value =
-                    repository.getSetting("daynexa_connected_timestamp", "0").toLongOrNull() ?: 0L
                 _streakPassUsedMonth.value = repository.getSetting("streak_pass_month", "")
             }
             if (item.itemType == TrashItemType.APP_SNAPSHOT ||

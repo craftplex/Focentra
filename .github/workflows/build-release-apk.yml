@@ -9,15 +9,15 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (for example, v8.0.18)'
+        description: 'Release tag to publish (for example, v8.0.19)'
         required: false
-        default: 'v8.0.18'
+        default: 'v8.0.19'
 
 permissions:
   contents: write
 
 env:
-  APP_VERSION: v8.0.18
+  APP_VERSION: v8.0.19
 
 jobs:
   build:

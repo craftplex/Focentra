@@ -59,10 +59,7 @@ fun NotificationScreen(
             }
         }
 
-        val mappedDb = dbNotifications.filterNot {
-            it.type.equals("REVISION_DUE", ignoreCase = true) ||
-                it.type.equals("RECAP_REMINDER", ignoreCase = true)
-        }.map { entity ->
+        val mappedDb = dbNotifications.map { entity ->
             AppNotification(
                 id = entity.id,
                 type = resolveType(entity.type, entity.title),

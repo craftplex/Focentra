@@ -9,7 +9,7 @@
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Offline First](https://img.shields.io/badge/Architecture-100%25_Offline_First-00897B?style=for-the-badge&logo=sqlite&logoColor=white)](#-privacy--offline-first-guarantee)
 [![CI Status](https://img.shields.io/badge/CI-Passing-brightgreen?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/craftplex/Focentra/actions)
-[![Release](https://img.shields.io/badge/Release-v8.0.18-58A5E8?style=for-the-badge&logo=github)](https://github.com/craftplex/Focentra/releases)
+[![Release](https://img.shields.io/badge/Release-v8.0.19-D96A36?style=for-the-badge&logo=github)](https://github.com/craftplex/Focentra/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 <br/>
@@ -82,7 +82,6 @@
 - [📥 Download Focentra](#-download-focentra)
   - [Latest APK Release](#latest-apk-release)
   - [Installation Guide](#installation-guide)
-- [🔌 Daynexa Integration (API v1)](#-daynexa-integration-api-v1)
 - [🔒 Privacy & Offline-First Guarantee](#-privacy--offline-first-guarantee)
 - [🏛️ Project Architecture](#️-project-architecture)
   - [Architecture Flow Diagram](#architecture-flow-diagram)
@@ -134,7 +133,6 @@ Focentra takes a different approach:
 | 🛡️ Data Portability | Full JSON backup, clipboard integration, and CSV export for Excel, Sheets, and analysis tools. |
 | 🎨 Personalization | Material Design 3 dynamic theming, custom reminders, and aesthetic subject customization. |
 | 🔊 Audio Support | Ambient white noise and soundscapes to reduce environmental distraction. |
-| 🔌 App-to-App Integration | Daynexa session sharing via provider + broadcast contracts on-device. |
 
 ---
 
@@ -168,70 +166,12 @@ You can download the latest Android APK directly from the official release chann
 ### Installation Guide
 
 1. Go to [GitHub Releases](https://github.com/craftplex/Focentra/releases) or the [GitHub Actions](https://github.com/craftplex/Focentra/actions) tab.
-2. Download the APK file (`focentra-v8.0.18-release.apk` or a debug artifact).
+2. Download the APK file (`focentra-v8.0.19-release.apk` or a debug artifact).
 3. Open your device’s Downloads folder and tap the APK.
 4. If prompted, enable “Install unknown apps” in Android settings.
 5. Install and launch Focentra.
 
 > Tip: If you’re testing a debug build, make sure your device allows app installs from unknown sources.
-
----
-
-## 🔌 Daynexa Integration (API v1)
-
-Focentra supports a secure, privacy-preserving app-to-app integration with Daynexa via a local Android ContentProvider and a broadcast-based session completion signal.
-
-```text
-┌────────────────────────┐      Local IPC / Binder      ┌────────────────────────┐
-│        DAYNEXA         │ ───────────────────────────> │        FOCENTRA        │
-│   Companion App        │  content://com.focentra.     │  DaynexaSessions       │
-│                        │       provider/sessions      │      Provider (v1)     │
-└────────────────────────┘                              └───────────┬────────────┘
-            ▲                                                       │
-            │           Secure Broadcast (Push)            User Consent Check
-            └────────────────────────────────────────────── (Settings Enabled?)
-                 com.focentra.ACTION_SESSION_COMPLETED              │
-                                                                    ▼
-                                                        ┌────────────────────────┐
-                                                        │  Room SQLite Database  │
-                                                        │      study_sessions    │
-                                                        └────────────────────────┘
-```
-
-### Integration Contract
-
-| Specification | Value |
-| :--- | :--- |
-| API Version | `1` |
-| Provider Authority | `com.focentra.provider` |
-| Sessions Endpoint | `content://com.focentra.provider/sessions` |
-| Single Item Endpoint | `content://com.focentra.provider/sessions/#` |
-| Broadcast Action | `com.focentra.ACTION_SESSION_COMPLETED` |
-| Security Permission | `com.focentra.permission.READ_SESSIONS` |
-| Access Mode | Read-only |
-
-### Exposed Session Schema
-
-| Column / Key | Type | Purpose |
-| :--- | :--- | :--- |
-| `sessionId` | `Long` | Unique session identifier |
-| `subject` | `String` | Subject label |
-| `topic` | `String` | Topic or subtopic |
-| `startTime` | `Long` | Start timestamp in epoch ms |
-| `endTime` | `Long` | End timestamp in epoch ms |
-| `duration` | `Long` / `Int` | Focused study duration in minutes |
-| `completionStatus` | `String` | `COMPLETED`, `EARLY_FINISH`, or `CANCELLED` |
-| `focusScore` | `Int` | Algorithmic focus score from `0-100` |
-| `schemaVersion` | `Int` | API schema version |
-
-### Security & Consent Control
-
-- User consent must be enabled under Settings → Integrations → Daynexa.
-- The permission is signature-protected: the companion app must be signed with the same signing certificate as Focentra.
-- Provider and broadcast endpoints are read-only.
-- Inserts, updates, and deletes are rejected.
-- Broadcast delivery is permission-gated using `com.focentra.permission.READ_SESSIONS`.
-- Data never leaves the device and is shared only through local Android IPC mechanisms.
 
 ---
 

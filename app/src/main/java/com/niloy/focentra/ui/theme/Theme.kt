@@ -23,32 +23,32 @@ import androidx.core.view.WindowCompat
 
 private val FocentraGlassColorScheme = lightColorScheme(
     primary = GlassPrimary,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xD6C6DDF5),
-    onPrimaryContainer = Color(0xFF193C60),
+    onPrimary = Color(0xFFFFF8F1),
+    primaryContainer = Color(0xD6F1D2BB),
+    onPrimaryContainer = Color(0xFF61351F),
     secondary = GlassSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xD6D0E8F2),
-    onSecondaryContainer = Color(0xFF183F4C),
+    onSecondary = Color(0xFFFFF8F1),
+    secondaryContainer = Color(0xD6E8D7C8),
+    onSecondaryContainer = Color(0xFF49382A),
     tertiary = GlassTertiary,
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xD6CEDAF4),
-    onTertiaryContainer = Color(0xFF2D416C),
+    onTertiary = Color(0xFFFFF8F1),
+    tertiaryContainer = Color(0xD6DDE2D2),
+    onTertiaryContainer = Color(0xFF384538),
     background = GlassBackground,
     onBackground = GlassTextPrimary,
     surface = GlassSurface,
     onSurface = GlassTextPrimary,
     surfaceVariant = GlassSurfaceVariant,
     onSurfaceVariant = GlassTextSecondary,
-    outline = Color(0xFF87A4C2),
-    outlineVariant = Color(0xB3A9C9E6),
-    surfaceDim = Color(0xFFE0EAF5),
-    surfaceBright = Color(0xFFE7F1FC),
-    surfaceContainerLowest = Color(0xF5E9F2FC),
-    surfaceContainerLow = Color(0xE6DDEAF8),
-    surfaceContainer = Color(0xDDE0ECF8),
-    surfaceContainerHigh = Color(0xD6D3E3F3),
-    surfaceContainerHighest = Color(0xCCD0E2F4),
+    outline = Color(0xFFB0987B),
+    outlineVariant = Color(0xB3C8B79E),
+    surfaceDim = Color(0xFFE0D5C4),
+    surfaceBright = Color(0xFFF2E8DA),
+    surfaceContainerLowest = Color(0xF5F0E7DB),
+    surfaceContainerLow = Color(0xE9E8DCCB),
+    surfaceContainer = Color(0xDDE4D6C5),
+    surfaceContainerHigh = Color(0xD6DFD0BD),
+    surfaceContainerHighest = Color(0xCCD8C8B3),
     surfaceTint = GlassPrimary
 )
 
@@ -91,9 +91,9 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xFFFBFDFF),
-                        Color(0xFFEAF4FF),
-                        Color(0xFFDCEBFC)
+                        Color(0xFFF4EDE2),
+                        Color(0xFFE9DDCA),
+                        Color(0xFFDCCBB2)
                     )
                 )
             )
@@ -107,9 +107,9 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            Color(0xFF398BD8).copy(alpha = 0.82f),
-                            Color(0xFF72B8F2).copy(alpha = 0.52f),
-                            Color(0xFF9BCBFA).copy(alpha = 0.16f),
+                            Color(0xFFE5A271).copy(alpha = 0.66f),
+                            Color(0xFFF0C49A).copy(alpha = 0.42f),
+                            Color(0xFFF5DDC0).copy(alpha = 0.16f),
                             Color.Transparent
                         )
                     ),
@@ -125,9 +125,9 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            Color(0xFF4A9FE7).copy(alpha = 0.76f),
-                            Color(0xFF85C4F8).copy(alpha = 0.48f),
-                            Color(0xFFDAEEFF).copy(alpha = 0.18f),
+                            Color(0xFFC78959).copy(alpha = 0.56f),
+                            Color(0xFFE2B98C).copy(alpha = 0.38f),
+                            Color(0xFFF4E4D0).copy(alpha = 0.18f),
                             Color.Transparent
                         )
                     ),
@@ -143,9 +143,9 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            Color(0xFF8DAEF0).copy(alpha = 0.68f),
-                            Color(0xFFB7CFFF).copy(alpha = 0.46f),
-                            Color(0xFFE9F0FF).copy(alpha = 0.16f),
+                            Color(0xFFA9A984).copy(alpha = 0.5f),
+                            Color(0xFFD3C69F).copy(alpha = 0.34f),
+                            Color(0xFFF0E6D2).copy(alpha = 0.16f),
                             Color.Transparent
                         )
                     ),
@@ -161,9 +161,9 @@ fun FocentraGlassBackdrop(modifier: Modifier = Modifier) {
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            Color(0xFF5FA6E8).copy(alpha = 0.56f),
-                            Color(0xFF9CCBFA).copy(alpha = 0.32f),
-                            Color(0xFFDDEEFF).copy(alpha = 0.1f),
+                            Color(0xFFD98B5C).copy(alpha = 0.44f),
+                            Color(0xFFE9BB8F).copy(alpha = 0.28f),
+                            Color(0xFFF2E4D0).copy(alpha = 0.1f),
                             Color.Transparent
                         )
                     ),

@@ -2,7 +2,6 @@ package com.niloy.focentra.data.repository
 
 import android.content.Context
 import android.content.ContentValues
-import android.content.Intent
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Base64
@@ -11,8 +10,6 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import com.niloy.focentra.data.local.AppDatabase
 import com.niloy.focentra.data.local.SyllabusData
 import com.niloy.focentra.data.local.entity.*
-import com.niloy.focentra.data.provider.DaynexaContract
-import com.niloy.focentra.data.provider.DaynexaIntegrationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -104,9 +101,8 @@ internal fun parseCsvRecords(csv: String): List<List<String>> {
     return records
 }
 
-class StudyRepository(private val database: AppDatabase, context: Context) {
+class StudyRepository(private val database: AppDatabase, @Suppress("UNUSED_PARAMETER") context: Context) {
 
-    private val appContext = context.applicationContext
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val appDataTables = listOf(
         "study_sessions",
@@ -580,50 +576,8 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
 
     suspend fun insertSession(session: StudySessionEntity): Long = withContext(Dispatchers.IO) {
         val id = database.sessionDao().insertSession(session)
-        val savedSession = session.copy(id = id)
         checkAndUnlockAchievements()
-        sendDaynexaSessionBroadcast(savedSession)
         id
-    }
-
-    private fun sendDaynexaSessionBroadcast(session: StudySessionEntity) {
-        repositoryScope.launch {
-            try {
-                // 1. Verify User Consent Gate
-                val consent = database.settingDao().getSettingValue(DaynexaContract.SETTING_DAYNEXA_CONSENT)
-                if (consent.equals("true", ignoreCase = true)) {
-
-                    // 2. Map to Daynexa Integration API v1 Contract
-                    val intent = Intent(DaynexaContract.ACTION_SESSION_COMPLETED).apply {
-                        putExtra(DaynexaContract.COLUMN_SESSION_ID, session.id)
-                        putExtra(DaynexaContract.COLUMN_SUBJECT, session.subject)
-                        putExtra(DaynexaContract.COLUMN_TOPIC, session.topic)
-                        putExtra(DaynexaContract.COLUMN_START_TIME, session.startTime)
-                        putExtra(DaynexaContract.COLUMN_END_TIME, session.endTime)
-
-                        val durationMin = if (session.actualFocusedSeconds > 0) {
-                            (session.actualFocusedSeconds / 60).coerceAtLeast(1)
-                        } else {
-                            (session.durationSeconds / 60).coerceAtLeast(1)
-                        }
-                        putExtra(DaynexaContract.COLUMN_DURATION, durationMin)
-                        putExtra(DaynexaContract.COLUMN_COMPLETION_STATUS, session.completionStatus.uppercase())
-
-                        val focusScore = DaynexaIntegrationHelper.calculateFocusScore(session)
-                        putExtra(DaynexaContract.COLUMN_FOCUS_SCORE, focusScore)
-                        putExtra(DaynexaContract.COLUMN_SCHEMA_VERSION, DaynexaContract.SCHEMA_VERSION)
-                    }
-
-                    // 3. SECURE BROADCAST: Use permission protection
-                    // Only apps that declare com.focentra.permission.READ_SESSIONS in their manifest can receive this.
-                    // This prevents data leakage to unauthorized apps.
-                    appContext.sendBroadcast(intent, DaynexaContract.PERMISSION_READ_SESSIONS)
-                }
-            } catch (e: Exception) {
-                // Silently fail integration broadcasts to avoid breaking core app flow
-                e.printStackTrace()
-            }
-        }
     }
 
     suspend fun updateSession(session: StudySessionEntity) = withContext(Dispatchers.IO) {
@@ -912,9 +866,6 @@ class StudyRepository(private val database: AppDatabase, context: Context) {
             val rows = tables.optJSONArray(table) ?: return@forEach
             for (rowIndex in 0 until rows.length()) {
                 val row = rows.getJSONObject(rowIndex)
-                if (table == "notifications" &&
-                    row.optString("type").uppercase(Locale.ROOT) in setOf("REVISION_DUE", "RECAP_REMINDER")
-                ) continue
                 val values = ContentValues()
                 val keys = row.keys()
                 while (keys.hasNext()) {

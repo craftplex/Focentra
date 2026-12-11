@@ -41,8 +41,8 @@ class GlassThemePreviewTest {
         assertTrue("Glass panels must stay translucent but readable", GlassSurface.alpha in 0.8f..0.95f)
         assertTrue("Variant panels must stay translucent but readable", GlassSurfaceVariant.alpha in 0.8f..0.95f)
         assertTrue("Glass panels need a light-catching edge", GlassBorder.alpha >= 0.69f)
-        assertTrue("Glass surfaces should be visibly cool-blue tinted", GlassSurface.blue > GlassSurface.red)
-        assertTrue("Variant glass should be visibly cool-blue tinted", GlassSurfaceVariant.blue > GlassSurfaceVariant.red)
+        assertTrue("Glass surfaces should be visibly warm-tinted", GlassSurface.red > GlassSurface.blue)
+        assertTrue("Variant glass should be visibly warm-tinted", GlassSurfaceVariant.red > GlassSurfaceVariant.blue)
 
         composeTestRule.setContent {
             FocentraTheme {

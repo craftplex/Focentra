@@ -2,19 +2,19 @@ package com.niloy.focentra.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val GlassBackground = Color(0xFFF0F6FD)
-val GlassSurface = Color(0xE6DCEAF8)
-val GlassSurfaceVariant = Color(0xDDD0E2F4)
-val GlassPrimary = Color(0xFF347FC5)
-val GlassSecondary = Color(0xFF318FAF)
-val GlassTertiary = Color(0xFF647FC4)
-val GlassTextPrimary = Color(0xFF1A2E45)
-val GlassTextSecondary = Color(0xFF5C718A)
-val GlassHighlight = Color(0xDFF5FAFF)
-val GlassBorder = Color(0xB3E5F2FF)
+val GlassBackground = Color(0xFFF0E8DA)
+val GlassSurface = Color(0xE9E8DCCB)
+val GlassSurfaceVariant = Color(0xDDE0D1BD)
+val GlassPrimary = Color(0xFFD96A36)
+val GlassSecondary = Color(0xFF9A6749)
+val GlassTertiary = Color(0xFF71816B)
+val GlassTextPrimary = Color(0xFF2D2924)
+val GlassTextSecondary = Color(0xFF6E6256)
+val GlassHighlight = Color(0xDFFAF2E6)
+val GlassBorder = Color(0xB3CBBBA3)
 
-val HeatmapLevel0 = Color(0xFFE7F0FA)
-val HeatmapLevel1 = Color(0xFFD0E5FB)
-val HeatmapLevel2 = Color(0xFFA8CFFA)
-val HeatmapLevel3 = Color(0xFF6FAAE2)
+val HeatmapLevel0 = Color(0xFFEDE5D8)
+val HeatmapLevel1 = Color(0xFFE5C8A8)
+val HeatmapLevel2 = Color(0xFFDEA174)
+val HeatmapLevel3 = Color(0xFFD47D4C)
 val HeatmapLevel4 = GlassPrimary

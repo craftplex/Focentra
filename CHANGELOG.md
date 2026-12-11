@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [8.0.19] - 2026-12-10
+
+- **Warm Frosted Glass Theme**: Replace the blue-heavy surfaces with a CoinPie-inspired cream, charcoal, and restrained orange palette while retaining translucent panels and blurred backdrop.
+- **Notification Reliability**: Keep reminders on exact wake-up alarms when Android exact-alarm access is granted and clearly disclose Android's inexact fallback behavior.
+- **Integration Removal**: Remove Daynexa provider, broadcasts, consent settings, and obsolete integration documentation.
+- **Revision Removal**: Remove remaining notification filters and backup restore handling for Revision notifications.
+- **Version Bump**: Increment `versionCode` to `83` and `versionName` to `8.0.19`.
+
 ## [8.0.18] - 2026-12-09
 
 - **Cooler Glass Palette**: Reduce broad white fills with blue-tinted translucent surfaces and a cool-blue header while retaining legibility and frosted-glass layering.
